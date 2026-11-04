@@ -4,6 +4,8 @@ import { useState } from "react"
 import type { Session } from "@/lib/auth"
 import type { OwnershipTransfer, UserRole } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
+import { useDemoStore, confirmTransfer, type DemoTransfer } from "@/lib/demo-store"
+import { toast } from "sonner"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,90 +22,6 @@ import {
 import { ArrowRight, CheckCircle2, Clock, XCircle, ExternalLink, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-// Demo transfers data
-const demoTransfers: (OwnershipTransfer & {
-  batchCode: string
-  fromName: string
-  toName: string
-  status: "pending" | "confirmed" | "rejected"
-})[] = [
-  {
-    id: "1",
-    batchId: "1",
-    batchCode: "ETH-SID-2024-001",
-    fromUserId: "1",
-    toUserId: "2",
-    fromRole: "farmer",
-    toRole: "cooperative_admin",
-    fromName: "Abebe Kebede",
-    toName: "Yirgacheffe Coffee Cooperative",
-    quantityKg: 500,
-    pricePerKg: 85,
-    currency: "ETB",
-    priceVisible: true,
-    notes: "Premium quality heirloom beans from November harvest",
-    blockchainTxHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180",
-    confirmedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    status: "confirmed",
-  },
-  {
-    id: "2",
-    batchId: "3",
-    batchCode: "ETH-YIR-2024-015",
-    fromUserId: "2",
-    toUserId: "5",
-    fromRole: "cooperative_admin",
-    toRole: "washing_station_operator",
-    fromName: "Yirgacheffe Coffee Cooperative",
-    toName: "Gedeo Premium Washing Station",
-    quantityKg: 1200,
-    pricePerKg: 95,
-    currency: "ETB",
-    priceVisible: false,
-    blockchainTxHash: "0x3a2bc4d5e6f7890123456789abcdef0123456789abcdef01",
-    confirmedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-    createdAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
-    status: "confirmed",
-  },
-  {
-    id: "3",
-    batchId: "2",
-    batchCode: "ETH-SID-2024-002",
-    fromUserId: "1",
-    toUserId: "2",
-    fromRole: "farmer",
-    toRole: "cooperative_admin",
-    fromName: "Abebe Kebede",
-    toName: "Sidamo Union Cooperative",
-    quantityKg: 350,
-    currency: "ETB",
-    priceVisible: false,
-    notes: "Natural process Yirgacheffe",
-    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    status: "pending",
-  },
-  {
-    id: "4",
-    batchId: "4",
-    batchCode: "ETH-GUJ-2024-008",
-    fromUserId: "3",
-    toUserId: "6",
-    fromRole: "exporter",
-    toRole: "importer",
-    fromName: "Ethiopian Coffee Export PLC",
-    toName: "Hamburg Coffee Imports GmbH",
-    quantityKg: 250,
-    pricePerKg: 320,
-    currency: "USD",
-    priceVisible: true,
-    notes: "Specialty grade Gesha - 91.5 cupping score",
-    blockchainTxHash: "0x1f2e3d4c5b6a79808f7e6d5c4b3a2910e8f7d6c5b4a39281",
-    confirmedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-    createdAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000),
-    status: "confirmed",
-  },
-]
 
 const roleLabels: Record<UserRole, string> = {
   farmer: "Farmer",
@@ -122,21 +40,26 @@ interface TransfersPageClientProps {
 }
 
 export function TransfersPageClient({ session }: TransfersPageClientProps) {
-  const [selectedTransfer, setSelectedTransfer] = useState<(typeof demoTransfers)[0] | null>(null)
+  const [selectedTransfer, setSelectedTransfer] = useState<DemoTransfer | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
   const { t } = useI18n()
+  const demoTransfers = useDemoStore().transfers
 
   const pendingTransfers = demoTransfers.filter((t) => t.status === "pending")
   const confirmedTransfers = demoTransfers.filter((t) => t.status === "confirmed")
 
   // Check if user can confirm (is the recipient)
-  const canConfirm = (transfer: (typeof demoTransfers)[0]) => {
+  const canConfirm = (transfer: DemoTransfer) => {
     return transfer.status === "pending" && transfer.toRole === session.role
   }
 
   const handleConfirm = async () => {
     setIsConfirming(true)
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    if (selectedTransfer) {
+      confirmTransfer(selectedTransfer.id)
+      toast.success(`Transfer of ${selectedTransfer.batchCode} confirmed`)
+    }
     setIsConfirming(false)
     setSelectedTransfer(null)
   }
@@ -339,9 +262,9 @@ function TransferTable({
   onSelect,
   canConfirm,
 }: {
-  transfers: typeof demoTransfers
-  onSelect: (transfer: (typeof demoTransfers)[0]) => void
-  canConfirm: (transfer: (typeof demoTransfers)[0]) => boolean
+  transfers: DemoTransfer[]
+  onSelect: (transfer: DemoTransfer) => void
+  canConfirm: (transfer: DemoTransfer) => boolean
 }) {
   if (transfers.length === 0) {
     return <div className="text-center py-8 text-muted-foreground">No transfers found</div>

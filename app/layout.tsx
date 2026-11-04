@@ -46,6 +46,12 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="font-sans antialiased">
         <I18nProvider>{children}</I18nProvider>
+        <div
+          className="fixed bottom-3 right-3 z-50 rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-black shadow"
+          title="Seeded demo data stored in your browser; ledger hashes are simulated"
+        >
+          DEMO MODE
+        </div>
         <Toaster richColors position="top-right" />
         <Analytics />
       </body>

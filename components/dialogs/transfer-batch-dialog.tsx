@@ -105,7 +105,11 @@ export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole
     const event = transferBatch({
       batchId: batch.id,
       fromName: session.fullName,
+      fromRole: currentUserRole,
       toRole: targetRole,
+      pricePerKg: Number(pricePerKg) || undefined,
+      priceVisible,
+      notes: notes || undefined,
       recipientId,
       recipientName: recipient ? `${recipient.name} (${recipient.organization})` : recipientId,
       quantityKg: Number(quantity),

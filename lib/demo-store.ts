@@ -5,7 +5,7 @@
 // A real deployment would swap these functions for API calls backed by PostgreSQL (scripts/001-create-tables.sql).
 
 import { useSyncExternalStore } from "react"
-import type { BatchStatus, CoffeeBatch, UserRole } from "./types"
+import type { BatchStatus, CoffeeBatch, OwnershipTransfer, UserRole } from "./types"
 
 export interface ChainEvent {
   id: string
@@ -17,12 +17,99 @@ export interface ChainEvent {
   at: string
 }
 
+export type DemoTransfer = OwnershipTransfer & {
+  batchCode: string
+  fromName: string
+  toName: string
+  status: "pending" | "confirmed" | "rejected"
+}
+
 interface DemoState {
   batches: CoffeeBatch[]
   events: ChainEvent[]
+  transfers: DemoTransfer[]
 }
 
 const STORAGE_KEY = "coffee-demo-store-v1"
+
+const SEED_TRANSFERS: DemoTransfer[] = [
+  {
+    id: "1",
+    batchId: "1",
+    batchCode: "ETH-SID-2024-001",
+    fromUserId: "1",
+    toUserId: "2",
+    fromRole: "farmer",
+    toRole: "cooperative_admin",
+    fromName: "Abebe Kebede",
+    toName: "Yirgacheffe Coffee Cooperative",
+    quantityKg: 500,
+    pricePerKg: 85,
+    currency: "ETB",
+    priceVisible: true,
+    notes: "Premium quality heirloom beans from November harvest",
+    blockchainTxHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180",
+    confirmedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+    status: "confirmed",
+  },
+  {
+    id: "2",
+    batchId: "3",
+    batchCode: "ETH-YIR-2024-015",
+    fromUserId: "2",
+    toUserId: "5",
+    fromRole: "cooperative_admin",
+    toRole: "washing_station_operator",
+    fromName: "Yirgacheffe Coffee Cooperative",
+    toName: "Gedeo Premium Washing Station",
+    quantityKg: 1200,
+    pricePerKg: 95,
+    currency: "ETB",
+    priceVisible: false,
+    blockchainTxHash: "0x3a2bc4d5e6f7890123456789abcdef0123456789abcdef01",
+    confirmedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+    createdAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+    status: "confirmed",
+  },
+  {
+    id: "3",
+    batchId: "2",
+    batchCode: "ETH-SID-2024-002",
+    fromUserId: "1",
+    toUserId: "2",
+    fromRole: "farmer",
+    toRole: "cooperative_admin",
+    fromName: "Abebe Kebede",
+    toName: "Sidamo Union Cooperative",
+    quantityKg: 350,
+    currency: "ETB",
+    priceVisible: false,
+    notes: "Natural process Yirgacheffe",
+    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+    status: "pending",
+  },
+  {
+    id: "4",
+    batchId: "4",
+    batchCode: "ETH-GUJ-2024-008",
+    fromUserId: "3",
+    toUserId: "6",
+    fromRole: "exporter",
+    toRole: "importer",
+    fromName: "Ethiopian Coffee Export PLC",
+    toName: "Hamburg Coffee Imports GmbH",
+    quantityKg: 250,
+    pricePerKg: 320,
+    currency: "USD",
+    priceVisible: true,
+    notes: "Specialty grade Gesha - 91.5 cupping score",
+    blockchainTxHash: "0x1f2e3d4c5b6a79808f7e6d5c4b3a2910e8f7d6c5b4a39281",
+    confirmedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+    createdAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000),
+    status: "confirmed",
+  },
+]
 
 // Extended demo data
 const SEED_BATCHES: CoffeeBatch[] = [
@@ -145,7 +232,7 @@ const STATUS_ON_RECEIVE: Partial<Record<UserRole, BatchStatus>> = {
   retailer: "retail_ready",
 }
 
-const EMPTY: DemoState = { batches: [], events: [] }
+const EMPTY: DemoState = { batches: [], events: [], transfers: [] }
 let state: DemoState | null = null
 const listeners = new Set<() => void>()
 
@@ -170,6 +257,7 @@ function seedState(): DemoState {
   return {
     batches: SEED_BATCHES.map((b) => ({ ...b, blockchainHash: b.blockchainHash ?? fakeTxHash(b.batchCode) })),
     events: [],
+    transfers: SEED_TRANSFERS,
   }
 }
 
@@ -180,7 +268,15 @@ function load(): DemoState {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState
-      state = { batches: parsed.batches.map(revive), events: parsed.events ?? [] }
+      state = {
+        batches: parsed.batches.map(revive),
+        events: parsed.events ?? [],
+        transfers: (parsed.transfers ?? SEED_TRANSFERS).map((t) => ({
+          ...t,
+          createdAt: new Date(t.createdAt),
+          confirmedAt: t.confirmedAt ? new Date(t.confirmedAt) : undefined,
+        })),
+      }
       return state
     }
   } catch {
@@ -268,14 +364,18 @@ export function registerBatch(input: NewBatchInput): CoffeeBatch {
     txHash,
     at: now.toISOString(),
   }
-  save({ batches: [batch, ...s.batches], events: [event, ...s.events] })
+  save({ ...s, batches: [batch, ...s.batches], events: [event, ...s.events] })
   return batch
 }
 
 export interface TransferInput {
   batchId: string
   fromName: string
+  fromRole: UserRole
   toRole: UserRole
+  pricePerKg?: number
+  priceVisible?: boolean
+  notes?: string
   recipientId: string
   recipientName: string
   quantityKg: number
@@ -304,9 +404,29 @@ export function transferBatch(input: TransferInput): ChainEvent | null {
     txHash,
     at: now.toISOString(),
   }
+  const transfer: DemoTransfer = {
+    id: `t-${now.getTime()}`,
+    batchId: batch.id,
+    batchCode: batch.batchCode,
+    fromUserId: batch.currentOwnerId,
+    toUserId: updated.currentOwnerId,
+    fromRole: input.fromRole,
+    toRole: input.toRole,
+    fromName: input.fromName,
+    toName: input.recipientName,
+    quantityKg: updated.currentQuantityKg,
+    pricePerKg: input.pricePerKg,
+    currency: "ETB",
+    priceVisible: input.priceVisible ?? false,
+    notes: input.notes,
+    blockchainTxHash: txHash,
+    status: "pending",
+    createdAt: now,
+  }
   save({
     batches: s.batches.map((b) => (b.id === batch.id ? updated : b)),
     events: [event, ...s.events],
+    transfers: [transfer, ...s.transfers],
   })
   return event
 }
@@ -322,4 +442,12 @@ export function batchEvents(code: string): ChainEvent[] {
 
 export function resetDemoData() {
   save(seedState())
+}
+
+export function confirmTransfer(id: string) {
+  const s = load()
+  save({
+    ...s,
+    transfers: s.transfers.map((t) => (t.id === id ? { ...t, status: "confirmed", confirmedAt: new Date() } : t)),
+  })
 }
