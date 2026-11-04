@@ -5,6 +5,9 @@ import type React from "react"
 import { useState } from "react"
 import type { CoffeeBatch, UserRole } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
+import type { Session } from "@/lib/auth"
+import { transferBatch } from "@/lib/demo-store"
+import { toast } from "sonner"
 import {
   Dialog,
   DialogContent,
@@ -26,6 +29,7 @@ interface TransferBatchDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentUserRole: UserRole
+  session: Session
 }
 
 // Define valid transfer targets based on current role
@@ -72,7 +76,7 @@ const mockRecipients: Record<UserRole, { id: string; name: string; organization:
   platform_admin: [],
 }
 
-export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole }: TransferBatchDialogProps) {
+export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole, session }: TransferBatchDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [targetRole, setTargetRole] = useState<UserRole | "">("")
   const [recipientId, setRecipientId] = useState("")
@@ -89,11 +93,27 @@ export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole
     e.preventDefault()
     setIsLoading(true)
 
-    // Simulate blockchain transaction
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    if (!batch || !targetRole || !recipientId) {
+      toast.error("Choose a recipient type and recipient")
+      setIsLoading(false)
+      return
+    }
+
+    // Simulated ledger write (demo mode)
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    const recipient = recipients.find((r) => r.id === recipientId)
+    const event = transferBatch({
+      batchId: batch.id,
+      fromName: session.fullName,
+      toRole: targetRole,
+      recipientId,
+      recipientName: recipient ? `${recipient.name} (${recipient.organization})` : recipientId,
+      quantityKg: Number(quantity),
+    })
 
     setIsLoading(false)
     onOpenChange(false)
+    if (event) toast.success(`${batch.batchCode} transferred`, { description: event.detail })
 
     // Reset form
     setTargetRole("")
