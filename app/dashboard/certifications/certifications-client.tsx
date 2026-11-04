@@ -4,6 +4,8 @@ import { useState } from "react"
 import type { Session } from "@/lib/auth"
 import type { Certification, CertificationType } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
+import { useDemoStore, type DemoCertification } from "@/lib/demo-store"
+import { IssueCertificationDialog } from "@/components/dialogs/issue-cert-dialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,88 +21,6 @@ import {
 import { Award, CheckCircle2, Clock, AlertTriangle, FileText, ExternalLink, Download } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-// Demo certifications
-const demoCertifications: (Certification & {
-  batchCode: string
-  status: "active" | "pending" | "expired"
-})[] = [
-  {
-    id: "1",
-    batchId: "1",
-    batchCode: "ETH-SID-2024-001",
-    certificationType: "organic",
-    issuerId: "4",
-    issuerOrganization: "Ethiopian Coffee & Tea Authority",
-    certificateNumber: "ORG-2024-0156",
-    issuedDate: new Date("2024-11-25"),
-    expiryDate: new Date("2025-11-25"),
-    documentUrl: "/certificates/ORG-2024-0156.pdf",
-    documentHash: "0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
-    blockchainHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180",
-    isValid: true,
-    createdAt: new Date("2024-11-25"),
-    status: "active",
-  },
-  {
-    id: "2",
-    batchId: "1",
-    batchCode: "ETH-SID-2024-001",
-    certificationType: "fair_trade",
-    issuerId: "4",
-    issuerOrganization: "Fair Trade International",
-    certificateNumber: "FT-ETH-2024-0089",
-    issuedDate: new Date("2024-11-26"),
-    expiryDate: new Date("2025-11-26"),
-    documentHash: "0x1a2b3c4d5e6f7890abcdef0123456789abcdef01",
-    blockchainHash: "0x3a2bc4d5e6f7890123456789abcdef0123456789abcdef01",
-    isValid: true,
-    createdAt: new Date("2024-11-26"),
-    status: "active",
-  },
-  {
-    id: "3",
-    batchId: "3",
-    batchCode: "ETH-YIR-2024-015",
-    certificationType: "specialty_grade",
-    issuerId: "4",
-    issuerOrganization: "Specialty Coffee Association",
-    certificateNumber: "SCA-SPE-2024-0234",
-    issuedDate: new Date("2024-11-20"),
-    expiryDate: new Date("2025-05-20"),
-    documentHash: "0x2b3c4d5e6f7890abcdef0123456789abcdef0123",
-    blockchainHash: "0x1f2e3d4c5b6a79808f7e6d5c4b3a2910e8f7d6c5b4a39281",
-    isValid: true,
-    createdAt: new Date("2024-11-20"),
-    status: "active",
-  },
-  {
-    id: "4",
-    batchId: "4",
-    batchCode: "ETH-GUJ-2024-008",
-    certificationType: "export_grade",
-    issuerId: "4",
-    issuerOrganization: "Ethiopian Coffee & Tea Authority",
-    certificateNumber: "EXP-2024-0567",
-    issuedDate: new Date("2024-12-01"),
-    expiryDate: new Date("2025-06-01"),
-    blockchainHash: "0x4d5e6f7890abcdef0123456789abcdef01234567",
-    isValid: true,
-    createdAt: new Date("2024-12-01"),
-    status: "active",
-  },
-  {
-    id: "5",
-    batchId: "2",
-    batchCode: "ETH-SID-2024-002",
-    certificationType: "organic",
-    issuerId: "4",
-    issuerOrganization: "Ethiopian Coffee & Tea Authority",
-    issuedDate: new Date(),
-    isValid: false,
-    createdAt: new Date(),
-    status: "pending",
-  },
-]
 
 const certTypeLabels: Record<CertificationType, string> = {
   organic: "Organic",
@@ -125,8 +45,14 @@ interface CertificationsPageClientProps {
 }
 
 export function CertificationsPageClient({ session }: CertificationsPageClientProps) {
-  const [selectedCert, setSelectedCert] = useState<(typeof demoCertifications)[0] | null>(null)
+  const [selectedCert, setSelectedCert] = useState<DemoCertification | null>(null)
   const { t } = useI18n()
+  const [isIssueOpen, setIsIssueOpen] = useState(false)
+  const store = useDemoStore()
+  const demoCertifications =
+    session.role === "farmer"
+      ? store.certifications.filter((c) => store.batches.some((b) => b.id === c.batchId && b.farmerId === session.userId))
+      : store.certifications
 
   const activeCerts = demoCertifications.filter((c) => c.status === "active")
   const pendingCerts = demoCertifications.filter((c) => c.status === "pending")
@@ -146,7 +72,7 @@ export function CertificationsPageClient({ session }: CertificationsPageClientPr
           </p>
         </div>
         {isGovernment && (
-          <Button className="gap-2">
+          <Button className="gap-2" onClick={() => setIsIssueOpen(true)}>
             <Award className="h-4 w-4" />
             Issue New Certificate
           </Button>
@@ -265,6 +191,8 @@ export function CertificationsPageClient({ session }: CertificationsPageClientPr
       </Card>
 
       {/* Certificate Detail Dialog */}
+      <IssueCertificationDialog open={isIssueOpen} onOpenChange={setIsIssueOpen} session={session} labels={certTypeLabels} />
+
       <Dialog open={!!selectedCert} onOpenChange={(open) => !open && setSelectedCert(null)}>
         <DialogContent className="max-w-lg">
           {selectedCert && (

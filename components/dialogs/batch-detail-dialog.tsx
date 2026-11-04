@@ -151,8 +151,19 @@ export function BatchDetailDialog({ batch, open, onOpenChange }: BatchDetailDial
                   <p className="font-mono text-xs break-all">{batch.blockchainHash || "Pending..."}</p>
                 </div>
                 <div>
+                  <p className="text-muted-foreground">Public verification</p>
+                  <a
+                    href={`/verify?code=${encodeURIComponent(batch.batchCode)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    /verify?code={batch.batchCode}
+                  </a>
+                </div>
+                <div>
                   <p className="text-muted-foreground">Network</p>
-                  <p className="font-medium">Polygon PoS (Testnet)</p>
+                  <p className="font-medium">Simulated ledger (demo)</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Status</p>

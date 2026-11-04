@@ -2,6 +2,7 @@
 
 import type { Session } from "@/lib/auth"
 import { useI18n } from "@/lib/i18n"
+import { useDemoStore } from "@/lib/demo-store"
 import { StatsCard } from "@/components/dashboard/stats-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +14,12 @@ interface GovernmentDashboardProps {
 
 export function GovernmentDashboard({ session }: GovernmentDashboardProps) {
   const { t } = useI18n()
+  const { batches, certifications } = useDemoStore()
+  const uncertified = batches.filter((b) => !certifications.some((c) => c.batchId === b.id)).length
+  const now = new Date()
+  const issuedThisMonth = certifications.filter(
+    (c) => c.issuedDate.getMonth() === now.getMonth() && c.issuedDate.getFullYear() === now.getFullYear(),
+  ).length
 
   return (
     <div className="space-y-8">
@@ -24,14 +31,14 @@ export function GovernmentDashboard({ session }: GovernmentDashboardProps) {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatsCard
           title="Pending Certifications"
-          value="18"
+          value={String(uncertified)}
           change="Awaiting review"
           changeType="neutral"
           icon={FileText}
         />
         <StatsCard
           title="Issued This Month"
-          value="156"
+          value={String(issuedThisMonth)}
           change="+12% vs last month"
           changeType="positive"
           icon={CheckCircle2}

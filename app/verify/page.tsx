@@ -2,11 +2,11 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useI18n } from "@/lib/i18n"
 import { BatchJourney } from "@/components/dashboard/batch-journey"
-import { findBatchByCode, batchEvents } from "@/lib/demo-store"
+import { findBatchByCode, batchEvents, batchCertifications } from "@/lib/demo-store"
 import type { CoffeeBatch } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -75,7 +75,11 @@ function toPublicView(b: CoffeeBatch): typeof demoBatch {
     status: b.status,
     grade: b.grade ?? "Ungraded",
     cuppingScore: b.cuppingScore ?? 0,
-    certifications: [],
+    certifications: batchCertifications(b.id).map((c) => ({
+      type: c.certificationType.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()),
+      issuer: c.issuerOrganization,
+      valid: c.isValid && c.status === "active",
+    })),
     timeline: [
       { date: day(b.harvestDate), event: "Harvested by farmer", location: `${b.region}, ${b.woreda}` },
       ...events.map((e) => ({ date: e.at.slice(0, 10), event: e.detail, location: `Ledger tx ${e.txHash.slice(0, 12)}…` })),
@@ -91,16 +95,15 @@ export default function VerifyPage() {
   const [notFound, setNotFound] = useState(false)
   const { t } = useI18n()
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const runSearch = async (code: string) => {
     setIsSearching(true)
     setNotFound(false)
 
     // Simulate API search
     await new Promise((resolve) => setTimeout(resolve, 500))
 
-    const stored = searchCode.trim() ? findBatchByCode(searchCode) : undefined
-    if (searchCode.toUpperCase().includes("ETH-SID-2024-001") || searchCode === "") {
+    const stored = code.trim() ? findBatchByCode(code) : undefined
+    if (code.toUpperCase().includes("ETH-SID-2024-001") || code === "") {
       setResult(demoBatch)
     } else if (stored) {
       setResult(toPublicView(stored))
@@ -111,6 +114,25 @@ export default function VerifyPage() {
 
     setIsSearching(false)
   }
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    const url = new URL(window.location.href)
+    if (searchCode.trim()) url.searchParams.set("code", searchCode.trim().toUpperCase())
+    else url.searchParams.delete("code")
+    window.history.replaceState(null, "", url)
+    runSearch(searchCode)
+  }
+
+  // Shareable links / QR targets: /verify?code=ETH-...
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("code")
+    if (code) {
+      setSearchCode(code)
+      runSearch(code)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="min-h-screen bg-background">
@@ -343,8 +365,8 @@ export default function VerifyPage() {
               <CardContent>
                 <div className="p-4 rounded-lg bg-muted/50 font-mono text-xs break-all">{result.blockchainHash}</div>
                 <p className="text-sm text-muted-foreground mt-3">
-                  This hash represents the immutable record of this coffee batch on the Polygon blockchain. All data has
-                  been verified and cannot be altered.
+                  Demo: this hash is a simulated ledger record for this batch. A production deployment would anchor it
+                  on a real ledger.
                 </p>
               </CardContent>
             </Card>

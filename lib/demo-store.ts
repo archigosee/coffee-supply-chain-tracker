@@ -5,12 +5,12 @@
 // A real deployment would swap these functions for API calls backed by PostgreSQL (scripts/001-create-tables.sql).
 
 import { useSyncExternalStore } from "react"
-import type { BatchStatus, CoffeeBatch, OwnershipTransfer, UserRole } from "./types"
+import type { BatchStatus, Certification, CertificationType, CoffeeBatch, OwnershipTransfer, UserRole } from "./types"
 
 export interface ChainEvent {
   id: string
   batchCode: string
-  type: "BATCH_REGISTERED" | "OWNERSHIP_TRANSFERRED"
+  type: "BATCH_REGISTERED" | "OWNERSHIP_TRANSFERRED" | "CERTIFICATION_ISSUED"
   actor: string
   detail: string
   txHash: string
@@ -24,13 +24,98 @@ export type DemoTransfer = OwnershipTransfer & {
   status: "pending" | "confirmed" | "rejected"
 }
 
+export type DemoCertification = Certification & {
+  batchCode: string
+  status: "active" | "pending" | "expired"
+}
+
 interface DemoState {
   batches: CoffeeBatch[]
   events: ChainEvent[]
   transfers: DemoTransfer[]
+  certifications: DemoCertification[]
 }
 
 const STORAGE_KEY = "coffee-demo-store-v1"
+
+const SEED_CERTS: DemoCertification[] = [
+  {
+    id: "1",
+    batchId: "1",
+    batchCode: "ETH-SID-2024-001",
+    certificationType: "organic",
+    issuerId: "4",
+    issuerOrganization: "Ethiopian Coffee & Tea Authority",
+    certificateNumber: "ORG-2024-0156",
+    issuedDate: new Date("2024-11-25"),
+    expiryDate: new Date("2025-11-25"),
+    documentUrl: "/certificates/ORG-2024-0156.pdf",
+    documentHash: "0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
+    blockchainHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180",
+    isValid: true,
+    createdAt: new Date("2024-11-25"),
+    status: "active",
+  },
+  {
+    id: "2",
+    batchId: "1",
+    batchCode: "ETH-SID-2024-001",
+    certificationType: "fair_trade",
+    issuerId: "4",
+    issuerOrganization: "Fair Trade International",
+    certificateNumber: "FT-ETH-2024-0089",
+    issuedDate: new Date("2024-11-26"),
+    expiryDate: new Date("2025-11-26"),
+    documentHash: "0x1a2b3c4d5e6f7890abcdef0123456789abcdef01",
+    blockchainHash: "0x3a2bc4d5e6f7890123456789abcdef0123456789abcdef01",
+    isValid: true,
+    createdAt: new Date("2024-11-26"),
+    status: "active",
+  },
+  {
+    id: "3",
+    batchId: "3",
+    batchCode: "ETH-YIR-2024-015",
+    certificationType: "specialty_grade",
+    issuerId: "4",
+    issuerOrganization: "Specialty Coffee Association",
+    certificateNumber: "SCA-SPE-2024-0234",
+    issuedDate: new Date("2024-11-20"),
+    expiryDate: new Date("2025-05-20"),
+    documentHash: "0x2b3c4d5e6f7890abcdef0123456789abcdef0123",
+    blockchainHash: "0x1f2e3d4c5b6a79808f7e6d5c4b3a2910e8f7d6c5b4a39281",
+    isValid: true,
+    createdAt: new Date("2024-11-20"),
+    status: "active",
+  },
+  {
+    id: "4",
+    batchId: "4",
+    batchCode: "ETH-GUJ-2024-008",
+    certificationType: "export_grade",
+    issuerId: "4",
+    issuerOrganization: "Ethiopian Coffee & Tea Authority",
+    certificateNumber: "EXP-2024-0567",
+    issuedDate: new Date("2024-12-01"),
+    expiryDate: new Date("2025-06-01"),
+    blockchainHash: "0x4d5e6f7890abcdef0123456789abcdef01234567",
+    isValid: true,
+    createdAt: new Date("2024-12-01"),
+    status: "active",
+  },
+  {
+    id: "5",
+    batchId: "2",
+    batchCode: "ETH-SID-2024-002",
+    certificationType: "organic",
+    issuerId: "4",
+    issuerOrganization: "Ethiopian Coffee & Tea Authority",
+    issuedDate: new Date(),
+    isValid: false,
+    createdAt: new Date(),
+    status: "pending",
+  },
+]
 
 const SEED_TRANSFERS: DemoTransfer[] = [
   {
@@ -232,7 +317,7 @@ const STATUS_ON_RECEIVE: Partial<Record<UserRole, BatchStatus>> = {
   retailer: "retail_ready",
 }
 
-const EMPTY: DemoState = { batches: [], events: [], transfers: [] }
+const EMPTY: DemoState = { batches: [], events: [], transfers: [], certifications: [] }
 let state: DemoState | null = null
 const listeners = new Set<() => void>()
 
@@ -258,6 +343,7 @@ function seedState(): DemoState {
     batches: SEED_BATCHES.map((b) => ({ ...b, blockchainHash: b.blockchainHash ?? fakeTxHash(b.batchCode) })),
     events: [],
     transfers: SEED_TRANSFERS,
+    certifications: SEED_CERTS,
   }
 }
 
@@ -275,6 +361,12 @@ function load(): DemoState {
           ...t,
           createdAt: new Date(t.createdAt),
           confirmedAt: t.confirmedAt ? new Date(t.confirmedAt) : undefined,
+        })),
+        certifications: (parsed.certifications ?? SEED_CERTS).map((c) => ({
+          ...c,
+          issuedDate: new Date(c.issuedDate),
+          expiryDate: c.expiryDate ? new Date(c.expiryDate) : undefined,
+          createdAt: new Date(c.createdAt),
         })),
       }
       return state
@@ -427,6 +519,7 @@ export function transferBatch(input: TransferInput): ChainEvent | null {
     batches: s.batches.map((b) => (b.id === batch.id ? updated : b)),
     events: [event, ...s.events],
     transfers: [transfer, ...s.transfers],
+    certifications: s.certifications,
   })
   return event
 }
@@ -450,4 +543,58 @@ export function confirmTransfer(id: string) {
     ...s,
     transfers: s.transfers.map((t) => (t.id === id ? { ...t, status: "confirmed", confirmedAt: new Date() } : t)),
   })
+}
+
+const CERT_PREFIX: Record<CertificationType, string> = {
+  organic: "ORG", fair_trade: "FT", rainforest_alliance: "RA",
+  specialty_grade: "SPG", export_grade: "EXP", government_approved: "GOV",
+}
+
+export interface IssueCertInput {
+  batchId: string
+  certificationType: CertificationType
+  issuerId: string
+  issuerName: string
+  issuerOrganization: string
+  expiryDate?: string
+}
+
+export function issueCertification(input: IssueCertInput): DemoCertification | null {
+  const s = load()
+  const batch = s.batches.find((b) => b.id === input.batchId)
+  if (!batch) return null
+  const now = new Date()
+  const prefix = CERT_PREFIX[input.certificationType] ?? "CERT"
+  const seq = s.certifications.filter((c) => c.certificateNumber?.startsWith(`${prefix}-${now.getFullYear()}-`)).length + 1
+  const txHash = fakeTxHash(`${batch.batchCode}-${input.certificationType}`)
+  const cert: DemoCertification = {
+    id: `c-${now.getTime()}`,
+    batchId: batch.id,
+    batchCode: batch.batchCode,
+    certificationType: input.certificationType,
+    issuerId: input.issuerId,
+    issuerOrganization: input.issuerOrganization,
+    certificateNumber: `${prefix}-${now.getFullYear()}-${String(seq).padStart(4, "0")}`,
+    issuedDate: now,
+    expiryDate: input.expiryDate ? new Date(input.expiryDate) : undefined,
+    blockchainHash: txHash,
+    isValid: true,
+    createdAt: now,
+    status: "active",
+  }
+  const event: ChainEvent = {
+    id: `e-${now.getTime()}`,
+    batchCode: batch.batchCode,
+    type: "CERTIFICATION_ISSUED",
+    actor: input.issuerName,
+    detail: `Certified ${input.certificationType.replace(/_/g, " ")} by ${input.issuerOrganization}`,
+    txHash,
+    at: now.toISOString(),
+  }
+  save({ ...s, certifications: [cert, ...s.certifications], events: [event, ...s.events] })
+  return cert
+}
+
+export function batchCertifications(batchId: string): DemoCertification[] {
+  return load().certifications.filter((c) => c.batchId === batchId)
 }

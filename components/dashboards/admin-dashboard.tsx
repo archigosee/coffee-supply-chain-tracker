@@ -2,6 +2,7 @@
 
 import type { Session } from "@/lib/auth"
 import { useI18n } from "@/lib/i18n"
+import { useDemoStore } from "@/lib/demo-store"
 import { StatsCard } from "@/components/dashboard/stats-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Users, Package, Globe, ShieldCheck } from "lucide-react"
@@ -12,6 +13,7 @@ interface AdminDashboardProps {
 
 export function AdminDashboard({ session }: AdminDashboardProps) {
   const { t } = useI18n()
+  const { batches, events } = useDemoStore()
 
   return (
     <div className="space-y-8">
@@ -22,8 +24,8 @@ export function AdminDashboard({ session }: AdminDashboardProps) {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatsCard title="Total Users" value="1,247" change="+89 this month" changeType="positive" icon={Users} />
-        <StatsCard title="Active Batches" value="3,456" change="In supply chain" changeType="neutral" icon={Package} />
-        <StatsCard title="Blockchain Txns" value="45,892" change="All time" changeType="positive" icon={Globe} />
+        <StatsCard title="Active Batches" value={String(batches.filter((b) => b.status !== "sold").length)} change="In supply chain" changeType="neutral" icon={Package} />
+        <StatsCard title="Ledger Txns" value={String(events.length + batches.length)} change="Simulated, this browser" changeType="positive" icon={Globe} />
         <StatsCard title="System Health" value="99.9%" change="Uptime" changeType="positive" icon={ShieldCheck} />
       </div>
 

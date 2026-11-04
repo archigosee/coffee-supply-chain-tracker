@@ -2,6 +2,8 @@
 
 import type { Session } from "@/lib/auth"
 import { useI18n } from "@/lib/i18n"
+import { useDemoStore } from "@/lib/demo-store"
+import { OwnedBatches } from "@/components/dashboard/owned-batches"
 import { StatsCard } from "@/components/dashboard/stats-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, Users, CheckCircle2, TrendingUp } from "lucide-react"
@@ -12,6 +14,11 @@ interface CooperativeDashboardProps {
 
 export function CooperativeDashboard({ session }: CooperativeDashboardProps) {
   const { t } = useI18n()
+  const { batches } = useDemoStore()
+  const held = batches.filter((b) => b.currentOwnerId === session.userId)
+  const pending = batches.filter((b) => b.status === "registered").length
+  const verified = batches.filter((b) => b.status !== "registered").length
+  const volume = held.reduce((n, b) => n + b.currentQuantityKg, 0)
 
   return (
     <div className="space-y-8">
@@ -24,26 +31,28 @@ export function CooperativeDashboard({ session }: CooperativeDashboardProps) {
         <StatsCard title="Member Farmers" value="127" change="+8 this quarter" changeType="positive" icon={Users} />
         <StatsCard
           title="Pending Verification"
-          value="12"
+          value={String(pending)}
           change="Requires action"
           changeType="neutral"
           icon={Package}
         />
         <StatsCard
           title="Verified Batches"
-          value="342"
+          value={String(verified)}
           change="This season"
           changeType="positive"
           icon={CheckCircle2}
         />
         <StatsCard
           title="Total Volume"
-          value="45,200 kg"
+          value={`${volume.toLocaleString()} kg`}
           change="+23% vs last year"
           changeType="positive"
           icon={TrendingUp}
         />
       </div>
+
+      <OwnedBatches session={session} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="bg-card border-border">
