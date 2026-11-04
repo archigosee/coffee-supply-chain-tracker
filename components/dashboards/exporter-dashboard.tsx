@@ -2,6 +2,8 @@
 
 import type { Session } from "@/lib/auth"
 import { useI18n } from "@/lib/i18n"
+import { useDemoStore } from "@/lib/demo-store"
+import { OwnedBatches } from "@/components/dashboard/owned-batches"
 import { StatsCard } from "@/components/dashboard/stats-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, Ship, Globe, TrendingUp } from "lucide-react"
@@ -12,6 +14,11 @@ interface ExporterDashboardProps {
 
 export function ExporterDashboard({ session }: ExporterDashboardProps) {
   const { t } = useI18n()
+  const { batches } = useDemoStore()
+  const held = batches.filter((b) => b.currentOwnerId === session.userId)
+  const ready = held.filter((b) => ["certified", "packaged"].includes(b.status)).length
+  const inTransit = batches.filter((b) => ["exported", "in_transit"].includes(b.status)).length
+  const volume = held.reduce((n, b) => n + b.currentQuantityKg, 0)
 
   return (
     <div className="space-y-8">
@@ -23,15 +30,17 @@ export function ExporterDashboard({ session }: ExporterDashboardProps) {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatsCard
           title="Ready for Export"
-          value="24"
+          value={String(ready)}
           change="Batches certified"
           changeType="positive"
           icon={Package}
         />
-        <StatsCard title="In Transit" value="8" change="Active shipments" changeType="neutral" icon={Ship} />
+        <StatsCard title="In Transit" value={String(inTransit)} change="Active shipments" changeType="neutral" icon={Ship} />
         <StatsCard title="Destinations" value="12" change="Countries this year" changeType="positive" icon={Globe} />
-        <StatsCard title="Export Volume" value="125 tons" change="+18% vs Q3" changeType="positive" icon={TrendingUp} />
+        <StatsCard title="Export Volume" value={`${(volume / 1000).toFixed(1)} t`} change="Held by you" changeType="neutral" icon={TrendingUp} />
       </div>
+
+      <OwnedBatches session={session} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="bg-card border-border">
