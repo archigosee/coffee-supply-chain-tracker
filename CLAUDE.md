@@ -15,7 +15,7 @@
 - Dev: `pnpm dev` (http://localhost:3000)
 - Type-check: `npx tsc --noEmit` (next.config has `ignoreBuildErrors: true`, so run this yourself)
 - Build: `pnpm build`
-- Deploy: `vercel --prod --yes` (project linked via `vercel link --yes`, scope archigosee)
+- Deploy: `vercel --prod --yes` (linked to project coffee-origins-demo; Git integration disconnected on purpose, deploy manually)
 
 ## 4. Key paths
 - `lib/auth.ts`: demo users + cookie session (JSON cookie, not signed; demo only)
@@ -30,9 +30,9 @@
 
 ## 5. Architecture / data
 - Server components check `getSession()` and redirect to /login; pages render client components.
-- Data: batches + chain events in `lib/demo-store.ts` (useSyncExternalStore + localStorage, per browser).
+- Data: batches, chain events, transfers in `lib/demo-store.ts` (useSyncExternalStore + localStorage, per browser).
 - Transfer to demo recipients `coop1` → user 2 (coop@demo.com) and `exp1` → user 3 (exporter@demo.com), so it shows on their dashboard.
-- Non-batch pages (transfers, certifications, other role dashboards) still use inline mock arrays.
+- Certifications page and non-farmer dashboards still use inline mock data.
 - Routes: `/`, `/login`, `/verify`, `/dashboard`, `/dashboard/{batches,transfers,certifications,settings}`; API `POST /api/auth/login`, `POST /api/auth/logout`.
 
 ## 6. Conventions
@@ -46,17 +46,20 @@
 - [x] Register batch persists and appears in lists (farmer)
 - [x] Transfer batch changes owner/status (shows for coop/exporter)
 - [x] Public verify finds any stored batch code
-- [ ] Deployed to Vercel, URL recorded
-- [ ] README rewritten (how to run, demo logins)
-- [ ] Transfers + certifications pages read from the demo store
-- [ ] Coop/exporter dashboards read from the demo store
-- [ ] "Demo mode" label in UI; QR for verify link
+- [x] Deployed: https://coffee-origins-demo.vercel.app (Vercel project coffee-origins-demo)
+- [x] README rewritten (how to run, demo logins)
+- [x] Transfers page reads the store; recipient role can confirm pending transfers
+- [ ] Certifications page + gov certifier issuing certs via the store
+- [ ] Coop/exporter/gov/admin dashboards show live store counts (now static stats)
+- [x] DEMO MODE badge (app/layout.tsx)
+- [ ] QR / shareable link for verify (`/verify?code=...`)
 
 ## 8. Gotchas
+- `vercel link` auto-connects the GitHub repo; run `vercel git disconnect --yes` (task rule: no Git integration).
 - pnpm 12 fails install with ERR_PNPM_IGNORED_BUILDS unless `pnpm-workspace.yaml` allows builds (already added).
 - `next build` skips type errors (`ignoreBuildErrors`), so always run `npx tsc --noEmit`.
 - Demo store is per-browser: a batch registered as farmer is visible to coop only in the same browser.
 - Seed batch dates are `new Date()` at load; harvest dates are fixed.
 
 ## 9. Last updated
-- 2026-11-04: first review; added lib/demo-store.ts and wired register/transfer/verify + farmer dashboard to it.
+- 2026-11-04: first review; demo store wired to register/transfer/confirm/verify; DEMO badge; deployed.
