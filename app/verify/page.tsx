@@ -6,6 +6,8 @@ import { useState } from "react"
 import Link from "next/link"
 import { useI18n } from "@/lib/i18n"
 import { BatchJourney } from "@/components/dashboard/batch-journey"
+import { findBatchByCode, batchEvents } from "@/lib/demo-store"
+import type { CoffeeBatch } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -36,7 +38,7 @@ const demoBatch = {
   variety: "Heirloom",
   processingMethod: "Washed",
   harvestDate: "2024-11-15",
-  status: "exported" as const,
+  status: "exported" as CoffeeBatch["status"],
   grade: "Grade 1",
   cuppingScore: 86.5,
   certifications: [
@@ -55,6 +57,33 @@ const demoBatch = {
   blockchainHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180e8f7d6c5b4a39281",
 }
 
+// Build the public view for any batch in the demo store (registered in this browser or seeded).
+function toPublicView(b: CoffeeBatch): typeof demoBatch {
+  const events = batchEvents(b.batchCode).slice().reverse()
+  const day = (d: Date | string) => new Date(d).toISOString().slice(0, 10)
+  return {
+    batchCode: b.batchCode,
+    farmName: b.farmName ?? "Registered farm",
+    farmerName: "",
+    region: b.region,
+    woreda: b.woreda,
+    kebele: b.kebele ?? "",
+    altitude: b.altitudeMeters ?? 0,
+    variety: b.variety,
+    processingMethod: b.processingMethod ?? "Not specified",
+    harvestDate: day(b.harvestDate),
+    status: b.status,
+    grade: b.grade ?? "Ungraded",
+    cuppingScore: b.cuppingScore ?? 0,
+    certifications: [],
+    timeline: [
+      { date: day(b.harvestDate), event: "Harvested by farmer", location: `${b.region}, ${b.woreda}` },
+      ...events.map((e) => ({ date: e.at.slice(0, 10), event: e.detail, location: `Ledger tx ${e.txHash.slice(0, 12)}…` })),
+    ],
+    blockchainHash: b.blockchainHash ?? "",
+  }
+}
+
 export default function VerifyPage() {
   const [searchCode, setSearchCode] = useState("")
   const [isSearching, setIsSearching] = useState(false)
@@ -68,10 +97,13 @@ export default function VerifyPage() {
     setNotFound(false)
 
     // Simulate API search
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await new Promise((resolve) => setTimeout(resolve, 500))
 
+    const stored = searchCode.trim() ? findBatchByCode(searchCode) : undefined
     if (searchCode.toUpperCase().includes("ETH-SID-2024-001") || searchCode === "") {
       setResult(demoBatch)
+    } else if (stored) {
+      setResult(toPublicView(stored))
     } else {
       setResult(null)
       setNotFound(true)

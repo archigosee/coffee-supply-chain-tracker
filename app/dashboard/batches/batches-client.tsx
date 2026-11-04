@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { Session } from "@/lib/auth"
 import type { CoffeeBatch } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
+import { useBatches, resetDemoData } from "@/lib/demo-store"
 import { BatchTable } from "@/components/dashboard/batch-table"
 import { RegisterBatchDialog } from "@/components/dialogs/register-batch-dialog"
 import { BatchDetailDialog } from "@/components/dialogs/batch-detail-dialog"
@@ -12,113 +13,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Plus, Package, Clock, CheckCircle2, Truck } from "lucide-react"
-
-// Extended demo data
-const allBatches: CoffeeBatch[] = [
-  {
-    id: "1",
-    batchCode: "ETH-SID-2024-001",
-    farmerId: "1",
-    currentOwnerId: "1",
-    farmName: "Sidamo Highland Farm",
-    region: "Sidamo",
-    woreda: "Dale",
-    kebele: "Chuko",
-    altitudeMeters: 1850,
-    latitude: 6.7833,
-    longitude: 38.2167,
-    variety: "Heirloom",
-    processingMethod: "Washed",
-    harvestDate: new Date("2024-11-15"),
-    quantityKg: 500,
-    currentQuantityKg: 500,
-    grade: "Grade 1",
-    cuppingScore: 86.5,
-    status: "cooperative_verified",
-    blockchainHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "2",
-    batchCode: "ETH-SID-2024-002",
-    farmerId: "1",
-    currentOwnerId: "1",
-    farmName: "Sidamo Highland Farm",
-    region: "Sidamo",
-    woreda: "Dale",
-    kebele: "Chuko",
-    altitudeMeters: 1850,
-    variety: "Ethiopian Yirgacheffe",
-    processingMethod: "Natural",
-    harvestDate: new Date("2024-11-20"),
-    quantityKg: 350,
-    currentQuantityKg: 350,
-    status: "registered",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "3",
-    batchCode: "ETH-YIR-2024-015",
-    farmerId: "1",
-    currentOwnerId: "2",
-    farmName: "Yirgacheffe Cooperative",
-    region: "Yirgacheffe",
-    woreda: "Gedeo",
-    altitudeMeters: 2000,
-    variety: "Heirloom",
-    processingMethod: "Washed",
-    harvestDate: new Date("2024-10-28"),
-    quantityKg: 1200,
-    currentQuantityKg: 1200,
-    grade: "Grade 1",
-    cuppingScore: 88.0,
-    status: "certified",
-    blockchainHash: "0x3a2bc4d5e6f7890123456789abcdef0123456789abcdef01",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "4",
-    batchCode: "ETH-GUJ-2024-008",
-    farmerId: "1",
-    currentOwnerId: "3",
-    farmName: "Guji Mountain Farm",
-    region: "Guji",
-    woreda: "Uraga",
-    altitudeMeters: 2100,
-    variety: "Gesha",
-    processingMethod: "Honey",
-    harvestDate: new Date("2024-10-15"),
-    quantityKg: 250,
-    currentQuantityKg: 250,
-    grade: "Specialty",
-    cuppingScore: 91.5,
-    status: "exported",
-    blockchainHash: "0x1f2e3d4c5b6a79808f7e6d5c4b3a2910e8f7d6c5b4a39281",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "5",
-    batchCode: "ETH-HAR-2024-003",
-    farmerId: "1",
-    currentOwnerId: "1",
-    farmName: "Harrar Eastern Farm",
-    region: "Harrar",
-    woreda: "Kombolcha",
-    altitudeMeters: 1750,
-    variety: "Harrar",
-    processingMethod: "Natural",
-    harvestDate: new Date("2024-11-01"),
-    quantityKg: 400,
-    currentQuantityKg: 400,
-    status: "processing",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-]
 
 interface BatchesPageClientProps {
   session: Session
@@ -129,6 +23,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
   const [selectedBatch, setSelectedBatch] = useState<CoffeeBatch | null>(null)
   const [transferBatch, setTransferBatch] = useState<CoffeeBatch | null>(null)
   const { t } = useI18n()
+  const allBatches = useBatches()
 
   // Filter batches based on role
   const getFilteredBatches = () => {
@@ -171,12 +66,17 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
               : "Manage your coffee batches and track their journey"}
           </p>
         </div>
-        {canRegisterBatch && (
-          <Button onClick={() => setIsRegisterOpen(true)} className="gap-2">
-            <Plus className="h-4 w-4" />
-            Register New Batch
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={resetDemoData} title="Restore the seeded demo batches">
+            Reset demo data
           </Button>
-        )}
+          {canRegisterBatch && (
+            <Button onClick={() => setIsRegisterOpen(true)} className="gap-2">
+              <Plus className="h-4 w-4" />
+              Register New Batch
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Stats */}
@@ -274,7 +174,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
       </Card>
 
       {/* Dialogs */}
-      <RegisterBatchDialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen} />
+      <RegisterBatchDialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen} session={session} />
       <BatchDetailDialog
         batch={selectedBatch}
         open={!!selectedBatch}
@@ -285,6 +185,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
         open={!!transferBatch}
         onOpenChange={(open) => !open && setTransferBatch(null)}
         currentUserRole={session.role}
+        session={session}
       />
     </div>
   )

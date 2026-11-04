@@ -13,53 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, TrendingUp, Award, Coins, Plus } from "lucide-react"
 import { RegisterBatchDialog } from "@/components/dialogs/register-batch-dialog"
 import { BatchDetailDialog } from "@/components/dialogs/batch-detail-dialog"
+import { useBatches } from "@/lib/demo-store"
 
 // Demo data for farmer
-const demoBatches: CoffeeBatch[] = [
-  {
-    id: "1",
-    batchCode: "ETH-SID-2024-001",
-    farmerId: "1",
-    currentOwnerId: "1",
-    farmName: "Sidamo Highland Farm",
-    region: "Sidamo",
-    woreda: "Dale",
-    kebele: "Chuko",
-    altitudeMeters: 1850,
-    latitude: 6.7833,
-    longitude: 38.2167,
-    variety: "Heirloom",
-    processingMethod: "Washed",
-    harvestDate: new Date("2024-11-15"),
-    quantityKg: 500,
-    currentQuantityKg: 500,
-    grade: "Grade 1",
-    cuppingScore: 86.5,
-    status: "cooperative_verified",
-    blockchainHash: "0x8f7e6d5c4b3a2910...",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "2",
-    batchCode: "ETH-SID-2024-002",
-    farmerId: "1",
-    currentOwnerId: "1",
-    farmName: "Sidamo Highland Farm",
-    region: "Sidamo",
-    woreda: "Dale",
-    kebele: "Chuko",
-    altitudeMeters: 1850,
-    variety: "Ethiopian Yirgacheffe",
-    processingMethod: "Natural",
-    harvestDate: new Date("2024-11-20"),
-    quantityKg: 350,
-    currentQuantityKg: 350,
-    status: "registered",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-]
 
 const demoActivities = [
   {
@@ -92,6 +48,7 @@ interface FarmerDashboardProps {
 export function FarmerDashboard({ session }: FarmerDashboardProps) {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedBatch, setSelectedBatch] = useState<CoffeeBatch | null>(null)
+  const demoBatches = useBatches().filter((b) => b.farmerId === session.userId)
   const { t } = useI18n()
 
   return (
@@ -172,7 +129,7 @@ export function FarmerDashboard({ session }: FarmerDashboardProps) {
       </div>
 
       {/* Dialogs */}
-      <RegisterBatchDialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen} />
+      <RegisterBatchDialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen} session={session} />
       <BatchDetailDialog
         batch={selectedBatch}
         open={!!selectedBatch}

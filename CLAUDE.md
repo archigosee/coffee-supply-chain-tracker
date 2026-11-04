@@ -1,0 +1,62 @@
+# CLAUDE.md: Coffee Supply-Chain Tracker
+
+## 1. What it is
+- Farm-to-cup traceability for Ethiopian coffee: farmers register batches, ownership moves along the chain (coop → washing station → exporter → ...), and anyone can verify a batch code publicly.
+- Originally generated with v0. Ledger is SIMULATED (fake hashes), no real blockchain.
+- Demo MVP goal: role logins, register batch, transfer batch, public verify, all working on seeded demo data with no DB; deployed on Vercel.
+
+## 2. Stack
+- Next.js 16.0.10 (App Router), React 19.2, TypeScript 5, Tailwind 4, Radix UI (shadcn-style `components/ui`), sonner toasts, recharts.
+- Package manager: pnpm (v12 on this machine). `pnpm-workspace.yaml` allows build scripts for `@tailwindcss/oxide` and `sharp`.
+- PostgreSQL schema exists (`scripts/001-create-tables.sql`) but is NOT used by the demo.
+
+## 3. Commands (Windows, Git Bash)
+- Install: `pnpm install`
+- Dev: `pnpm dev` (http://localhost:3000)
+- Type-check: `npx tsc --noEmit` (next.config has `ignoreBuildErrors: true`, so run this yourself)
+- Build: `pnpm build`
+- Deploy: `vercel --prod --yes` (project linked via `vercel link --yes`, scope archigosee)
+
+## 4. Key paths
+- `lib/auth.ts`: demo users + cookie session (JSON cookie, not signed; demo only)
+- `lib/demo-store.ts`: client-side demo store (seed batches, register/transfer/lookup, localStorage key `coffee-demo-store-v1`)
+- `lib/types.ts`: domain types, ROLE_PERMISSIONS, status transitions, en/am translations
+- `lib/blockchain.ts`: old server-side ledger sim (node crypto); unused by UI
+- `app/(auth)/login/page.tsx`, `app/api/auth/{login,logout}/route.ts`
+- `app/dashboard/page.tsx`: picks a role dashboard from `components/dashboards/*`
+- `app/dashboard/batches/batches-client.tsx`: batch list, register/transfer dialogs, Reset demo data
+- `components/dialogs/{register,transfer}-batch-dialog.tsx`: write to the demo store
+- `app/verify/page.tsx`: public verify; looks up the demo store, plus the hardcoded showcase batch ETH-SID-2024-001
+
+## 5. Architecture / data
+- Server components check `getSession()` and redirect to /login; pages render client components.
+- Data: batches + chain events in `lib/demo-store.ts` (useSyncExternalStore + localStorage, per browser).
+- Transfer to demo recipients `coop1` → user 2 (coop@demo.com) and `exp1` → user 3 (exporter@demo.com), so it shows on their dashboard.
+- Non-batch pages (transfers, certifications, other role dashboards) still use inline mock arrays.
+- Routes: `/`, `/login`, `/verify`, `/dashboard`, `/dashboard/{batches,transfers,certifications,settings}`; API `POST /api/auth/login`, `POST /api/auth/logout`.
+
+## 6. Conventions
+- Demo logins: farmer@ / coop@ / exporter@ / gov@ / admin@demo.com, password `demo`.
+- Client components with "use client"; `@/` path alias; toasts via `sonner`.
+- All demo/mock data lives in `lib/demo-store.ts` (batches) and `lib/auth.ts` (users). Move other inline mocks there when touching them.
+
+## 7. MVP checklist
+- [x] Review + CLAUDE.md
+- [x] Build passes (`pnpm build`)
+- [x] Register batch persists and appears in lists (farmer)
+- [x] Transfer batch changes owner/status (shows for coop/exporter)
+- [x] Public verify finds any stored batch code
+- [ ] Deployed to Vercel, URL recorded
+- [ ] README rewritten (how to run, demo logins)
+- [ ] Transfers + certifications pages read from the demo store
+- [ ] Coop/exporter dashboards read from the demo store
+- [ ] "Demo mode" label in UI; QR for verify link
+
+## 8. Gotchas
+- pnpm 12 fails install with ERR_PNPM_IGNORED_BUILDS unless `pnpm-workspace.yaml` allows builds (already added).
+- `next build` skips type errors (`ignoreBuildErrors`), so always run `npx tsc --noEmit`.
+- Demo store is per-browser: a batch registered as farmer is visible to coop only in the same browser.
+- Seed batch dates are `new Date()` at load; harvest dates are fixed.
+
+## 9. Last updated
+- 2026-11-04: first review; added lib/demo-store.ts and wired register/transfer/verify + farmer dashboard to it.
