@@ -30,9 +30,9 @@
 
 ## 5. Architecture / data
 - Server components check `getSession()` and redirect to /login; pages render client components.
-- Data: batches, chain events, transfers in `lib/demo-store.ts` (useSyncExternalStore + localStorage, per browser).
+- Data: batches, chain events, transfers, certifications in `lib/demo-store.ts` (useSyncExternalStore + localStorage, per browser).
 - Transfer to demo recipients `coop1` → user 2 (coop@demo.com) and `exp1` → user 3 (exporter@demo.com), so it shows on their dashboard.
-- Certifications page and non-farmer dashboards still use inline mock data.
+- Static/illustrative only: member farmer counts, user totals, system health, activity feeds.
 - Routes: `/`, `/login`, `/verify`, `/dashboard`, `/dashboard/{batches,transfers,certifications,settings}`; API `POST /api/auth/login`, `POST /api/auth/logout`.
 
 ## 6. Conventions
@@ -49,12 +49,13 @@
 - [x] Deployed: https://coffee-origins-demo.vercel.app (Vercel project coffee-origins-demo)
 - [x] README rewritten (how to run, demo logins)
 - [x] Transfers page reads the store; recipient role can confirm pending transfers
-- [ ] Certifications page + gov certifier issuing certs via the store
-- [ ] Coop/exporter/gov/admin dashboards show live store counts (now static stats)
+- [x] Certifications page + gov certifier issues certs via the store (`components/dialogs/issue-cert-dialog.tsx`)
+- [x] Live store counts on role dashboards; coop/exporter list held batches (`components/dashboard/owned-batches.tsx`)
 - [x] DEMO MODE badge (app/layout.tsx)
-- [ ] QR / shareable link for verify (`/verify?code=...`)
+- [x] Shareable `/verify?code=...` (auto-search; linked from batch details). Real QR image still TODO (no QR lib).
 
 ## 8. Gotchas
+- Store smoke test: `npx -y tsx <script>.mts` with a stub `window.localStorage`; import the store via a `file:///C:/...` URL.
 - `vercel link` auto-connects the GitHub repo; run `vercel git disconnect --yes` (task rule: no Git integration).
 - pnpm 12 fails install with ERR_PNPM_IGNORED_BUILDS unless `pnpm-workspace.yaml` allows builds (already added).
 - `next build` skips type errors (`ignoreBuildErrors`), so always run `npx tsc --noEmit`.
@@ -62,4 +63,4 @@
 - Seed batch dates are `new Date()` at load; harvest dates are fixed.
 
 ## 9. Last updated
-- 2026-11-04: first review; demo store wired to register/transfer/confirm/verify; DEMO badge; deployed.
+- 2026-11-04: demo store covers register/transfer/confirm/certify/verify; live dashboards; DEMO badge; deployed; MVP DONE.
