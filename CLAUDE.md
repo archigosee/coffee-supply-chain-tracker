@@ -63,7 +63,7 @@
 - API: `app/api/batches` (GET, POST), `[id]/transfer`, `transfers/[id]/confirm`, `certifications` (POST), `verify?code=`.
 - Client: `lib/data-source.ts` picks demo-store hooks or fetch+SWR-style refresh by `NEXT_PUBLIC_DATA_MODE`; components switch imports to it.
 - Steps: (1) compose + seed SQL + db.ts + verify route, (2) batches list/register, (3) transfer/confirm/certify, (4) README + gotchas.
-- Hosted Postgres for a real deploy is Kaleab's choice (see PROGRESS Open questions); not needed for the demo.
+- Hosted DB: Supabase (Kaleab, 2026-11-05). Use plain `pg` + `DATABASE_URL` (Supabase pooler string, `?sslmode=require`), no supabase-js, so local Docker and Supabase share one code path. Schema goes in via Supabase SQL editor (scripts/001, 002). Kaleab creates the project and sets DATABASE_URL + DATA_MODE in Vercel himself; never commit it.
 
 ## 8. Gotchas
 - Store smoke test: `npx -y tsx <script>.mts` with a stub `window.localStorage`; import the store via a `file:///C:/...` URL.
