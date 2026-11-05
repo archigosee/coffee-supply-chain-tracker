@@ -9,6 +9,7 @@ import { BatchTable } from "@/components/dashboard/batch-table"
 import { RegisterBatchDialog } from "@/components/dialogs/register-batch-dialog"
 import { BatchDetailDialog } from "@/components/dialogs/batch-detail-dialog"
 import { TransferBatchDialog } from "@/components/dialogs/transfer-batch-dialog"
+import { BatchQrDialog } from "@/components/batch-qr"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -22,6 +23,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedBatch, setSelectedBatch] = useState<CoffeeBatch | null>(null)
   const [transferBatch, setTransferBatch] = useState<CoffeeBatch | null>(null)
+  const [qrBatch, setQrBatch] = useState<CoffeeBatch | null>(null)
   const { t } = useI18n()
   const allBatches = useBatches()
 
@@ -143,7 +145,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
                 batches={batches}
                 onView={setSelectedBatch}
                 onTransfer={canTransfer ? setTransferBatch : undefined}
-                onGenerateQR={() => {}}
+                onGenerateQR={setQrBatch}
               />
             </TabsContent>
 
@@ -152,7 +154,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
                 batches={activeBatches}
                 onView={setSelectedBatch}
                 onTransfer={canTransfer ? setTransferBatch : undefined}
-                onGenerateQR={() => {}}
+                onGenerateQR={setQrBatch}
               />
             </TabsContent>
 
@@ -161,12 +163,12 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
                 batches={pendingBatches}
                 onView={setSelectedBatch}
                 onTransfer={canTransfer ? setTransferBatch : undefined}
-                onGenerateQR={() => {}}
+                onGenerateQR={setQrBatch}
               />
             </TabsContent>
 
             <TabsContent value="completed" className="mt-6">
-              <BatchTable batches={completedBatches} onView={setSelectedBatch} onGenerateQR={() => {}} />
+              <BatchTable batches={completedBatches} onView={setSelectedBatch} onGenerateQR={setQrBatch} />
             </TabsContent>
           </Tabs>
         </CardHeader>
@@ -180,6 +182,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
         open={!!selectedBatch}
         onOpenChange={(open) => !open && setSelectedBatch(null)}
       />
+      <BatchQrDialog batch={qrBatch} open={!!qrBatch} onOpenChange={(open) => !open && setQrBatch(null)} />
       <TransferBatchDialog
         batch={transferBatch}
         open={!!transferBatch}

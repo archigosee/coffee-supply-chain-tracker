@@ -7,6 +7,7 @@ import type { CoffeeBatch } from "@/lib/types"
 import { useBatches } from "@/lib/demo-store"
 import { BatchTable } from "@/components/dashboard/batch-table"
 import { BatchDetailDialog } from "@/components/dialogs/batch-detail-dialog"
+import { BatchQrDialog } from "@/components/batch-qr"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button"
 export function OwnedBatches({ session, title = "Batches you hold" }: { session: Session; title?: string }) {
   const batches = useBatches().filter((b) => b.currentOwnerId === session.userId)
   const [selected, setSelected] = useState<CoffeeBatch | null>(null)
+  const [qrBatch, setQrBatch] = useState<CoffeeBatch | null>(null)
 
   return (
     <Card className="bg-card border-border">
@@ -32,10 +34,11 @@ export function OwnedBatches({ session, title = "Batches you hold" }: { session:
           <BatchTable
             batches={batches}
             onView={setSelected}
-            onGenerateQR={(b) => window.open(`/verify?code=${encodeURIComponent(b.batchCode)}`, "_blank")}
+            onGenerateQR={setQrBatch}
           />
         )}
       </CardContent>
+      <BatchQrDialog batch={qrBatch} open={!!qrBatch} onOpenChange={(o) => !o && setQrBatch(null)} />
       <BatchDetailDialog batch={selected} open={!!selected} onOpenChange={(o) => !o && setSelected(null)} />
     </Card>
   )

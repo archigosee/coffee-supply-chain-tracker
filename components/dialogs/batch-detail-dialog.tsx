@@ -3,6 +3,7 @@
 import type { CoffeeBatch } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
 import { BatchJourney } from "@/components/dashboard/batch-journey"
+import { BatchQrCode } from "@/components/batch-qr"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -160,6 +161,9 @@ export function BatchDetailDialog({ batch, open, onOpenChange }: BatchDetailDial
                   >
                     /verify?code={batch.batchCode}
                   </a>
+                  <div className="mt-2">
+                    <BatchQrCode batchCode={batch.batchCode} size={120} />
+                  </div>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Network</p>
