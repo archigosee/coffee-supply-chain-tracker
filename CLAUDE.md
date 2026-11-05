@@ -26,6 +26,7 @@
 - `app/dashboard/page.tsx`: picks a role dashboard from `components/dashboards/*`
 - `app/dashboard/batches/batches-client.tsx`: batch list, register/transfer dialogs, Reset demo data
 - `components/dialogs/{register,transfer}-batch-dialog.tsx`: write to the demo store
+- `components/batch-qr.tsx`: BatchQrCode (qrcode.react canvas → absolute /verify?code= URL) + BatchQrDialog (PNG download, copy link)
 - `app/verify/page.tsx`: public verify; looks up the demo store, plus the hardcoded showcase batch ETH-SID-2024-001
 
 ## 5. Architecture / data
@@ -52,7 +53,8 @@
 - [x] Certifications page + gov certifier issues certs via the store (`components/dialogs/issue-cert-dialog.tsx`)
 - [x] Live store counts on role dashboards; coop/exporter list held batches (`components/dashboard/owned-batches.tsx`)
 - [x] DEMO MODE badge (app/layout.tsx)
-- [x] Shareable `/verify?code=...` (auto-search; linked from batch details). Real QR image still TODO (no QR lib).
+- [x] Shareable `/verify?code=...` (auto-search; linked from batch details)
+- [x] Real scannable QR per batch: "Generate QR" row action + inline in batch details (decoded with jsQR live)
 
 ## 8. Gotchas
 - Store smoke test: `npx -y tsx <script>.mts` with a stub `window.localStorage`; import the store via a `file:///C:/...` URL.
@@ -60,7 +62,8 @@
 - pnpm 12 fails install with ERR_PNPM_IGNORED_BUILDS unless `pnpm-workspace.yaml` allows builds (already added).
 - `next build` skips type errors (`ignoreBuildErrors`), so always run `npx tsc --noEmit`.
 - Demo store is per-browser: a batch registered as farmer is visible to coop only in the same browser.
+- QR uses window.location.origin, so it renders after mount (placeholder on SSR).
 - Seed batch dates are `new Date()` at load; harvest dates are fixed.
 
 ## 9. Last updated
-- 2026-11-04: demo store covers register/transfer/confirm/certify/verify; live dashboards; DEMO badge; deployed; MVP DONE.
+- 2026-11-05: real QR codes (qrcode.react 4.2.0) on batches; deployed.
