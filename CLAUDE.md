@@ -56,6 +56,15 @@
 - [x] Shareable `/verify?code=...` (auto-search; linked from batch details)
 - [x] Real scannable QR per batch: "Generate QR" row action + inline in batch details (decoded with jsQR live)
 
+## 7b. Postgres plan (polish item 6, IN PROGRESS: next session implements)
+- Mode switch: `DATA_MODE=postgres` + `DATABASE_URL` → Postgres; unset → demo store (deployed default, no env vars on Vercel).
+- Dev DB: `docker-compose.yml` with postgres:16, mounts `scripts/` into `/docker-entrypoint-initdb.d` (001 schema + new 002 seed mirroring demo-store seed).
+- Server: `lib/db.ts` (`pg` Pool), `lib/repo.ts` with the same verbs as demo-store (list/register/transfer/confirm/certify/findByCode).
+- API: `app/api/batches` (GET, POST), `[id]/transfer`, `transfers/[id]/confirm`, `certifications` (POST), `verify?code=`.
+- Client: `lib/data-source.ts` picks demo-store hooks or fetch+SWR-style refresh by `NEXT_PUBLIC_DATA_MODE`; components switch imports to it.
+- Steps: (1) compose + seed SQL + db.ts + verify route, (2) batches list/register, (3) transfer/confirm/certify, (4) README + gotchas.
+- Hosted Postgres for a real deploy is Kaleab's choice (see PROGRESS Open questions); not needed for the demo.
+
 ## 8. Gotchas
 - Store smoke test: `npx -y tsx <script>.mts` with a stub `window.localStorage`; import the store via a `file:///C:/...` URL.
 - `vercel link` auto-connects the GitHub repo; run `vercel git disconnect --yes` (task rule: no Git integration).
