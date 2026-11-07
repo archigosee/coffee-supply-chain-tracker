@@ -5,6 +5,7 @@
 // A real deployment would swap these functions for API calls backed by PostgreSQL (scripts/001-create-tables.sql).
 
 import { useSyncExternalStore } from "react"
+import { batchRegionCode } from "./types"
 import type { BatchStatus, Certification, CertificationType, CoffeeBatch, OwnershipTransfer, UserRole } from "./types"
 
 export interface ChainEvent {
@@ -404,10 +405,6 @@ export function useBatches(): CoffeeBatch[] {
   return useDemoStore().batches
 }
 
-const REGION_CODES: Record<string, string> = {
-  sidamo: "SID", yirgacheffe: "YIR", guji: "GUJ", harrar: "HAR", limu: "LIM", jimma: "JIM", kaffa: "KAF", "bench maji": "BEN",
-}
-
 export interface NewBatchInput {
   farmerId: string
   farmerName: string
@@ -424,7 +421,7 @@ export interface NewBatchInput {
 
 export function registerBatch(input: NewBatchInput): CoffeeBatch {
   const s = load()
-  const code = REGION_CODES[input.region.toLowerCase()] ?? input.region.slice(0, 3).toUpperCase()
+  const code = batchRegionCode(input.region)
   const year = new Date(input.harvestDate).getFullYear() || new Date().getFullYear()
   const seq = s.batches.filter((b) => b.batchCode.startsWith(`ETH-${code}-${year}-`)).length + 1
   const batchCode = `ETH-${code}-${year}-${String(seq).padStart(3, "0")}`
