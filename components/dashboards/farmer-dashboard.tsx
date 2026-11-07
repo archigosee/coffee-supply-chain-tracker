@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, TrendingUp, Award, Coins, Plus } from "lucide-react"
 import { RegisterBatchDialog } from "@/components/dialogs/register-batch-dialog"
 import { BatchDetailDialog } from "@/components/dialogs/batch-detail-dialog"
-import { useBatches } from "@/lib/demo-store"
+import { useBatches } from "@/lib/data-source"
 
 // Demo data for farmer
 

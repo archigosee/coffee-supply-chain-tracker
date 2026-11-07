@@ -4,7 +4,8 @@ import { useState } from "react"
 import type { Session } from "@/lib/auth"
 import type { CoffeeBatch } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
-import { useBatches, resetDemoData } from "@/lib/demo-store"
+import { resetDemoData } from "@/lib/demo-store"
+import { useBatches, useBatchesError, isPostgresClient } from "@/lib/data-source"
 import { BatchTable } from "@/components/dashboard/batch-table"
 import { RegisterBatchDialog } from "@/components/dialogs/register-batch-dialog"
 import { BatchDetailDialog } from "@/components/dialogs/batch-detail-dialog"
@@ -26,6 +27,7 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
   const [qrBatch, setQrBatch] = useState<CoffeeBatch | null>(null)
   const { t } = useI18n()
   const allBatches = useBatches()
+  const loadError = useBatchesError()
 
   // Filter batches based on role
   const getFilteredBatches = () => {
@@ -67,11 +69,14 @@ export function BatchesPageClient({ session }: BatchesPageClientProps) {
               ? "View and manage all coffee batches in the system"
               : "Manage your coffee batches and track their journey"}
           </p>
+          {loadError && <p className="text-sm text-destructive mt-1">Could not load batches: {loadError}</p>}
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={resetDemoData} title="Restore the seeded demo batches">
-            Reset demo data
-          </Button>
+          {!isPostgresClient && (
+            <Button variant="outline" onClick={resetDemoData} title="Restore the seeded demo batches">
+              Reset demo data
+            </Button>
+          )}
           {canRegisterBatch && (
             <Button onClick={() => setIsRegisterOpen(true)} className="gap-2">
               <Plus className="h-4 w-4" />

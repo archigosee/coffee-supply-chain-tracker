@@ -147,3 +147,8 @@ export function getUser(email: string): User | null {
   const { passwordHash, ...userWithoutPassword } = user
   return userWithoutPassword
 }
+
+// Maps a Postgres users.email to the app's demo user id (session.userId). Users with no app login keep their email.
+export function demoUserIdForEmail(email: string): string {
+  return DEMO_USERS[email]?.id ?? email
+}

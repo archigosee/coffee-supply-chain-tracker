@@ -331,3 +331,18 @@ export interface PublicBatchView {
   timeline: { date: string; event: string; location: string }[]
   blockchainHash: string
 }
+
+// Region → 3-letter code used in batch codes (ETH-SID-2024-001). Shared by the demo store and Postgres repo.
+const REGION_CODES: Record<string, string> = {
+  sidamo: "SID", yirgacheffe: "YIR", guji: "GUJ", harrar: "HAR", limu: "LIM", jimma: "JIM", kaffa: "KAF", "bench maji": "BEN",
+}
+export function batchRegionCode(region: string): string {
+  return REGION_CODES[region.toLowerCase()] ?? region.slice(0, 3).toUpperCase()
+}
+
+// Batch as sent over JSON by /api/batches (dates are ISO strings).
+export type BatchJson = Omit<CoffeeBatch, "harvestDate" | "createdAt" | "updatedAt"> & {
+  harvestDate: string
+  createdAt: string
+  updatedAt: string
+}

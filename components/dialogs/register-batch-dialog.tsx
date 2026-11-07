@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import type { Session } from "@/lib/auth"
-import { registerBatch } from "@/lib/demo-store"
+import { registerBatch } from "@/lib/data-source"
 
 interface RegisterBatchDialogProps {
   open: boolean
@@ -45,21 +45,26 @@ export function RegisterBatchDialog({ open, onOpenChange, session }: RegisterBat
       return
     }
 
-    // Simulated ledger write (demo mode)
-    await new Promise((resolve) => setTimeout(resolve, 600))
-    const batch = registerBatch({
-      farmerId: session.userId,
-      farmerName: session.fullName,
-      farmName: session.organizationName,
-      region: get("region"),
-      woreda: get("woreda"),
-      kebele: get("kebele") || undefined,
-      altitudeMeters: Number(get("altitude")) || undefined,
-      variety: get("variety"),
-      processingMethod: get("processingMethod") || undefined,
-      harvestDate: get("harvestDate"),
-      quantityKg: Number(get("quantity")),
-    })
+    let batch
+    try {
+      batch = await registerBatch({
+        farmerId: session.userId,
+        farmerName: session.fullName,
+        farmName: session.organizationName,
+        region: get("region"),
+        woreda: get("woreda"),
+        kebele: get("kebele") || undefined,
+        altitudeMeters: Number(get("altitude")) || undefined,
+        variety: get("variety"),
+        processingMethod: get("processingMethod") || undefined,
+        harvestDate: get("harvestDate"),
+        quantityKg: Number(get("quantity")),
+      })
+    } catch (err) {
+      setIsLoading(false)
+      toast.error("Could not register batch", { description: err instanceof Error ? err.message : undefined })
+      return
+    }
 
     setIsLoading(false)
     onOpenChange(false)
