@@ -311,3 +311,23 @@ export const translations = {
 }
 
 export type Language = "en" | "am"
+
+// Public, unauthenticated view of a batch (/verify page and GET /api/verify).
+export interface PublicBatchView {
+  batchCode: string
+  farmName: string
+  farmerName: string
+  region: string
+  woreda: string
+  kebele: string
+  altitude: number
+  variety: string
+  processingMethod: string
+  harvestDate: string
+  status: BatchStatus
+  grade: string
+  cuppingScore: number
+  certifications: { type: string; issuer: string; valid: boolean }[]
+  timeline: { date: string; event: string; location: string }[]
+  blockchainHash: string
+}

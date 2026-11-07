@@ -7,7 +7,7 @@ import Link from "next/link"
 import { useI18n } from "@/lib/i18n"
 import { BatchJourney } from "@/components/dashboard/batch-journey"
 import { findBatchByCode, batchEvents, batchCertifications } from "@/lib/demo-store"
-import type { CoffeeBatch } from "@/lib/types"
+import type { CoffeeBatch, PublicBatchView } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -99,7 +99,19 @@ export default function VerifyPage() {
     setIsSearching(true)
     setNotFound(false)
 
-    // Simulate API search
+    if (process.env.NEXT_PUBLIC_DATA_MODE === "postgres") {
+      // Postgres mode: look the batch up server-side.
+      const res = await fetch(`/api/verify?code=${encodeURIComponent(code.trim())}`).catch(() => null)
+      if (res?.ok) setResult((await res.json()) as PublicBatchView)
+      else {
+        setResult(null)
+        setNotFound(true)
+      }
+      setIsSearching(false)
+      return
+    }
+
+    // Demo mode: short delay, then the in-browser store.
     await new Promise((resolve) => setTimeout(resolve, 500))
 
     const stored = code.trim() ? findBatchByCode(code) : undefined

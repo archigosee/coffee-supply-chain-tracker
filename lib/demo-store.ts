@@ -38,6 +38,9 @@ interface DemoState {
 
 const STORAGE_KEY = "coffee-demo-store-v1"
 
+// Seed cert dates are relative to today so seeded certificates stay current (active) on any date.
+const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000)
+
 const SEED_CERTS: DemoCertification[] = [
   {
     id: "1",
@@ -47,13 +50,13 @@ const SEED_CERTS: DemoCertification[] = [
     issuerId: "4",
     issuerOrganization: "Ethiopian Coffee & Tea Authority",
     certificateNumber: "ORG-2024-0156",
-    issuedDate: new Date("2024-11-25"),
-    expiryDate: new Date("2025-11-25"),
+    issuedDate: daysFromNow(-60),
+    expiryDate: daysFromNow(305),
     documentUrl: "/certificates/ORG-2024-0156.pdf",
     documentHash: "0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
     blockchainHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180",
     isValid: true,
-    createdAt: new Date("2024-11-25"),
+    createdAt: daysFromNow(-60),
     status: "active",
   },
   {
@@ -64,12 +67,12 @@ const SEED_CERTS: DemoCertification[] = [
     issuerId: "4",
     issuerOrganization: "Fair Trade International",
     certificateNumber: "FT-ETH-2024-0089",
-    issuedDate: new Date("2024-11-26"),
-    expiryDate: new Date("2025-11-26"),
+    issuedDate: daysFromNow(-59),
+    expiryDate: daysFromNow(306),
     documentHash: "0x1a2b3c4d5e6f7890abcdef0123456789abcdef01",
     blockchainHash: "0x3a2bc4d5e6f7890123456789abcdef0123456789abcdef01",
     isValid: true,
-    createdAt: new Date("2024-11-26"),
+    createdAt: daysFromNow(-59),
     status: "active",
   },
   {
@@ -80,12 +83,12 @@ const SEED_CERTS: DemoCertification[] = [
     issuerId: "4",
     issuerOrganization: "Specialty Coffee Association",
     certificateNumber: "SCA-SPE-2024-0234",
-    issuedDate: new Date("2024-11-20"),
-    expiryDate: new Date("2025-05-20"),
+    issuedDate: daysFromNow(-65),
+    expiryDate: daysFromNow(117),
     documentHash: "0x2b3c4d5e6f7890abcdef0123456789abcdef0123",
     blockchainHash: "0x1f2e3d4c5b6a79808f7e6d5c4b3a2910e8f7d6c5b4a39281",
     isValid: true,
-    createdAt: new Date("2024-11-20"),
+    createdAt: daysFromNow(-65),
     status: "active",
   },
   {
@@ -96,11 +99,11 @@ const SEED_CERTS: DemoCertification[] = [
     issuerId: "4",
     issuerOrganization: "Ethiopian Coffee & Tea Authority",
     certificateNumber: "EXP-2024-0567",
-    issuedDate: new Date("2024-12-01"),
-    expiryDate: new Date("2025-06-01"),
+    issuedDate: daysFromNow(-53),
+    expiryDate: daysFromNow(129),
     blockchainHash: "0x4d5e6f7890abcdef0123456789abcdef01234567",
     isValid: true,
-    createdAt: new Date("2024-12-01"),
+    createdAt: daysFromNow(-53),
     status: "active",
   },
   {
