@@ -1,0 +1,22 @@
+# Local dev Postgres for DATA_MODE=postgres. Demo mode (the deployed default) needs none of this.
+# Start:  docker compose up -d      (first start runs scripts/*.sql: schema + seed)
+# Reset:  docker compose down -v && docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: coffee
+      POSTGRES_PASSWORD: coffee_dev_only
+      POSTGRES_DB: coffee
+    ports:
+      - "${PG_PORT:-54329}:5432"
+    volumes:
+      - ./scripts:/docker-entrypoint-initdb.d:ro
+      - coffee-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coffee -d coffee"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  coffee-pg:

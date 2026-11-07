@@ -8,19 +8,22 @@
 ## 2. Stack
 - Next.js 16.0.10 (App Router), React 19.2, TypeScript 5, Tailwind 4, Radix UI (shadcn-style `components/ui`), sonner toasts, recharts.
 - Package manager: pnpm (v12 on this machine). `pnpm-workspace.yaml` allows build scripts for `@tailwindcss/oxide` and `sharp`.
-- PostgreSQL schema exists (`scripts/001-create-tables.sql`) but is NOT used by the demo.
+- PostgreSQL 16 (optional, `pg` 8.23): schema `scripts/001`, seed `scripts/002`; only used when `DATA_MODE=postgres` (so far: /verify).
 
 ## 3. Commands (Windows, Git Bash)
 - Install: `pnpm install`
 - Dev: `pnpm dev` (http://localhost:3000)
 - Type-check: `npx tsc --noEmit` (next.config has `ignoreBuildErrors: true`, so run this yourself)
 - Build: `pnpm build`
+- Local DB: `docker compose up -d` (port 54329; reset/reseed: `docker compose down -v && docker compose up -d`)
+- Dev on Postgres: `DATA_MODE=postgres NEXT_PUBLIC_DATA_MODE=postgres DATABASE_URL=postgres://coffee:coffee_dev_only@localhost:54329/coffee npx next dev -p 3011` (see `.env.example`)
 - Deploy: `vercel --prod --yes` (linked to project coffee-origins-demo; Git integration disconnected on purpose, deploy manually)
 
 ## 4. Key paths
 - `lib/auth.ts`: demo users + cookie session (JSON cookie, not signed; demo only)
 - `lib/demo-store.ts`: client-side demo store (seed batches, register/transfer/lookup, localStorage key `coffee-demo-store-v1`)
 - `lib/types.ts`: domain types, ROLE_PERMISSIONS, status transitions, en/am translations
+- `lib/db.ts` (pg Pool, `isPostgresMode()`), `lib/repo.ts` (Postgres verbs; so far `findPublicBatch`), `app/api/verify/route.ts`
 - `lib/blockchain.ts`: old server-side ledger sim (node crypto); unused by UI
 - `app/(auth)/login/page.tsx`, `app/api/auth/{login,logout}/route.ts`
 - `app/dashboard/page.tsx`: picks a role dashboard from `components/dashboards/*`
@@ -56,7 +59,7 @@
 - [x] Shareable `/verify?code=...` (auto-search; linked from batch details)
 - [x] Real scannable QR per batch: "Generate QR" row action + inline in batch details (decoded with jsQR live)
 
-## 7b. Postgres plan (polish item 6, IN PROGRESS: next session implements)
+## 7b. Postgres plan (polish item 6, IN PROGRESS: step 1 DONE 2026-11-07, next = step 2)
 - Mode switch: `DATA_MODE=postgres` + `DATABASE_URL` → Postgres; unset → demo store (deployed default, no env vars on Vercel).
 - Dev DB: `docker-compose.yml` with postgres:16, mounts `scripts/` into `/docker-entrypoint-initdb.d` (001 schema + new 002 seed mirroring demo-store seed).
 - Server: `lib/db.ts` (`pg` Pool), `lib/repo.ts` with the same verbs as demo-store (list/register/transfer/confirm/certify/findByCode).
@@ -72,7 +75,9 @@
 - `next build` skips type errors (`ignoreBuildErrors`), so always run `npx tsc --noEmit`.
 - Demo store is per-browser: a batch registered as farmer is visible to coop only in the same browser.
 - QR uses window.location.origin, so it renders after mount (placeholder on SSR).
-- Seed batch dates are `new Date()` at load; harvest dates are fixed.
+- Seed batch dates are `new Date()` at load; harvest dates are fixed. Seed cert issued/expiry dates are relative to today (demo `daysFromNow`, SQL `CURRENT_DATE ± n`) so they never go stale.
+- Seed SQL only runs on a fresh volume: after editing scripts/*.sql do `docker compose down -v` first.
+- `/api/verify` returns 501 when Postgres mode is off; the verify page only calls it when `NEXT_PUBLIC_DATA_MODE=postgres`.
 
 ## 9. Last updated
-- 2026-11-05: real QR codes (qrcode.react 4.2.0) on batches; deployed.
+- 2026-11-07: Postgres step 1 (compose, seed, db.ts, repo.ts, /api/verify, verify page switch) verified locally; seed certs no longer expired.
