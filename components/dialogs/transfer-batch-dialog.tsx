@@ -6,7 +6,7 @@ import { useState } from "react"
 import type { CoffeeBatch, UserRole } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
 import type { Session } from "@/lib/auth"
-import { transferBatch } from "@/lib/demo-store"
+import { transferBatch } from "@/lib/data-source"
 import { toast } from "sonner"
 import {
   Dialog,
@@ -99,10 +99,10 @@ export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole
       return
     }
 
-    // Simulated ledger write (demo mode)
-    await new Promise((resolve) => setTimeout(resolve, 800))
     const recipient = recipients.find((r) => r.id === recipientId)
-    const event = transferBatch({
+    let detail: string
+    try {
+      detail = await transferBatch({
       batchId: batch.id,
       fromName: session.fullName,
       fromRole: currentUserRole,
@@ -113,11 +113,16 @@ export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole
       recipientId,
       recipientName: recipient ? `${recipient.name} (${recipient.organization})` : recipientId,
       quantityKg: Number(quantity),
-    })
+      })
+    } catch (err) {
+      setIsLoading(false)
+      toast.error("Transfer failed", { description: err instanceof Error ? err.message : undefined })
+      return
+    }
 
     setIsLoading(false)
     onOpenChange(false)
-    if (event) toast.success(`${batch.batchCode} transferred`, { description: event.detail })
+    toast.success(`${batch.batchCode} transferred`, { description: detail })
 
     // Reset form
     setTargetRole("")
