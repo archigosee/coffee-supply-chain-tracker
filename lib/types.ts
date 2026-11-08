@@ -346,3 +346,35 @@ export type BatchJson = Omit<CoffeeBatch, "harvestDate" | "createdAt" | "updated
   createdAt: string
   updatedAt: string
 }
+
+// Status a batch moves to when handed to each role (simplified demo journey). Shared by demo store and Postgres repo.
+export const STATUS_ON_RECEIVE: Partial<Record<UserRole, BatchStatus>> = {
+  cooperative_admin: "cooperative_verified",
+  washing_station_operator: "processed",
+  exporter: "packaged",
+  importer: "exported",
+  roaster: "imported",
+  retailer: "retail_ready",
+}
+
+export const CERT_PREFIX: Record<CertificationType, string> = {
+  organic: "ORG", fair_trade: "FT", rainforest_alliance: "RA",
+  specialty_grade: "SPG", export_grade: "EXP", government_approved: "GOV",
+}
+
+// JSON shapes returned by /api/transfers and /api/certifications (Postgres mode); dates as ISO strings.
+export type TransferJson = Omit<OwnershipTransfer, "createdAt" | "confirmedAt"> & {
+  createdAt: string
+  confirmedAt?: string
+  batchCode: string
+  fromName: string
+  toName: string
+  status: "pending" | "confirmed" | "rejected"
+}
+export type CertificationJson = Omit<Certification, "issuedDate" | "expiryDate" | "createdAt"> & {
+  issuedDate: string
+  expiryDate?: string
+  createdAt: string
+  batchCode: string
+  status: "active" | "pending" | "expired"
+}

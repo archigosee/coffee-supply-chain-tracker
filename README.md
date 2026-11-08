@@ -40,4 +40,21 @@ pnpm build
 
 ## Stack
 
-Next.js 16, React 19, TypeScript, Tailwind 4, Radix UI. A PostgreSQL schema for a real backend is in `scripts/001-create-tables.sql` (not used by the demo).
+Next.js 16, React 19, TypeScript, Tailwind 4, Radix UI. Optional PostgreSQL 16 backend (`pg`), see below.
+
+## Optional: run on PostgreSQL
+
+Demo mode (no env vars) keeps everything in the browser and is what the public deploy uses. To run the same app on a real database:
+
+```bash
+docker compose up -d   # Postgres 16 on localhost:54329, loads scripts/001 (schema) + scripts/002 (seed)
+DATA_MODE=postgres NEXT_PUBLIC_DATA_MODE=postgres   DATABASE_URL=postgres://coffee:coffee_dev_only@localhost:54329/coffee pnpm dev
+```
+
+- Same demo logins. Batches, transfers, confirmations, certificates and `/verify` then read and write Postgres through
+  `/api/batches`, `/api/transfers`, `/api/transfers/:id/confirm`, `/api/certifications` and `/api/verify`.
+- Transfer recipients with a database account: Mulu Girma (coop), Tigist Hailu (washing), Sara Tesfaye (exporter), Hans Mueller (importer).
+- Reset the database: `docker compose down -v && docker compose up -d`.
+- Hosted (e.g. Supabase): run `scripts/001` and `scripts/002` in its SQL editor, then set `DATA_MODE`, `NEXT_PUBLIC_DATA_MODE`
+  and `DATABASE_URL` (pooler URL with `?sslmode=require`) in the host's env settings. Never commit the URL. See `.env.example`.
+- The ledger is still simulated (hashes only), and sessions are unsigned demo cookies: not for production use.

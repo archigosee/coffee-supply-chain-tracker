@@ -4,7 +4,7 @@ import { useState } from "react"
 import type { Session } from "@/lib/auth"
 import type { OwnershipTransfer, UserRole } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
-import { useDemoStore, confirmTransfer, type DemoTransfer } from "@/lib/demo-store"
+import { useTransfers, confirmTransfer, type Transfer as DemoTransfer } from "@/lib/data-source"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -43,7 +43,7 @@ export function TransfersPageClient({ session }: TransfersPageClientProps) {
   const [selectedTransfer, setSelectedTransfer] = useState<DemoTransfer | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
   const { t } = useI18n()
-  const demoTransfers = useDemoStore().transfers
+  const demoTransfers = useTransfers()
 
   const pendingTransfers = demoTransfers.filter((t) => t.status === "pending")
   const confirmedTransfers = demoTransfers.filter((t) => t.status === "confirmed")
@@ -55,10 +55,13 @@ export function TransfersPageClient({ session }: TransfersPageClientProps) {
 
   const handleConfirm = async () => {
     setIsConfirming(true)
-    await new Promise((resolve) => setTimeout(resolve, 600))
     if (selectedTransfer) {
-      confirmTransfer(selectedTransfer.id)
-      toast.success(`Transfer of ${selectedTransfer.batchCode} confirmed`)
+      try {
+        await confirmTransfer(selectedTransfer.id)
+        toast.success(`Transfer of ${selectedTransfer.batchCode} confirmed`)
+      } catch (err) {
+        toast.error("Could not confirm", { description: err instanceof Error ? err.message : undefined })
+      }
     }
     setIsConfirming(false)
     setSelectedTransfer(null)

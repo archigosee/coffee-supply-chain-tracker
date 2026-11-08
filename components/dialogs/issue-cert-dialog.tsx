@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import type { Session } from "@/lib/auth"
 import type { CertificationType } from "@/lib/types"
-import { issueCertification, useBatches } from "@/lib/demo-store"
+import { issueCertification, useBatches, type Cert } from "@/lib/data-source"
 import {
   Dialog,
   DialogContent,
@@ -41,21 +41,22 @@ export function IssueCertificationDialog({ open, onOpenChange, session, labels }
       return
     }
     setIsLoading(true)
-    // Simulated ledger write (demo mode)
-    await new Promise((resolve) => setTimeout(resolve, 600))
-    const cert = issueCertification({
+    let cert: Cert
+    try {
+      cert = await issueCertification({
       batchId,
       certificationType: certType,
       issuerId: session.userId,
       issuerName: session.fullName,
       issuerOrganization: session.organizationName ?? "Certifying authority",
       expiryDate: expiryDate || undefined,
-    })
-    setIsLoading(false)
-    if (!cert) {
-      toast.error("Batch not found")
+      })
+    } catch (err) {
+      setIsLoading(false)
+      toast.error("Could not issue certificate", { description: err instanceof Error ? err.message : undefined })
       return
     }
+    setIsLoading(false)
     toast.success(`Certificate ${cert.certificateNumber} issued`, { description: `For batch ${cert.batchCode}` })
     setBatchId("")
     setCertType("")

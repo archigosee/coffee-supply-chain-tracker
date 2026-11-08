@@ -5,7 +5,7 @@
 // A real deployment would swap these functions for API calls backed by PostgreSQL (scripts/001-create-tables.sql).
 
 import { useSyncExternalStore } from "react"
-import { batchRegionCode } from "./types"
+import { batchRegionCode, CERT_PREFIX, STATUS_ON_RECEIVE } from "./types"
 import type { BatchStatus, Certification, CertificationType, CoffeeBatch, OwnershipTransfer, UserRole } from "./types"
 
 export interface ChainEvent {
@@ -311,16 +311,6 @@ const SEED_BATCHES: CoffeeBatch[] = [
 // Demo recipients that map to real demo logins, so a transfer shows up in the next party's dashboard.
 export const DEMO_RECIPIENT_USER_IDS: Record<string, string> = { coop1: "2", exp1: "3" }
 
-// Status a batch moves to when handed to each role (simplified demo journey).
-const STATUS_ON_RECEIVE: Partial<Record<UserRole, BatchStatus>> = {
-  cooperative_admin: "cooperative_verified",
-  washing_station_operator: "processed",
-  exporter: "packaged",
-  importer: "exported",
-  roaster: "imported",
-  retailer: "retail_ready",
-}
-
 const EMPTY: DemoState = { batches: [], events: [], transfers: [], certifications: [] }
 let state: DemoState | null = null
 const listeners = new Set<() => void>()
@@ -543,11 +533,6 @@ export function confirmTransfer(id: string) {
     ...s,
     transfers: s.transfers.map((t) => (t.id === id ? { ...t, status: "confirmed", confirmedAt: new Date() } : t)),
   })
-}
-
-const CERT_PREFIX: Record<CertificationType, string> = {
-  organic: "ORG", fair_trade: "FT", rainforest_alliance: "RA",
-  specialty_grade: "SPG", export_grade: "EXP", government_approved: "GOV",
 }
 
 export interface IssueCertInput {

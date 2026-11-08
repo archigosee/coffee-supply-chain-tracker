@@ -8,7 +8,7 @@
 ## 2. Stack
 - Next.js 16.0.10 (App Router), React 19.2, TypeScript 5, Tailwind 4, Radix UI (shadcn-style `components/ui`), sonner toasts, recharts.
 - Package manager: pnpm (v12 on this machine). `pnpm-workspace.yaml` allows build scripts for `@tailwindcss/oxide` and `sharp`.
-- PostgreSQL 16 (optional, `pg` 8.23): schema `scripts/001`, seed `scripts/002`; only used when `DATA_MODE=postgres` (so far: /verify, batch list + register).
+- PostgreSQL 16 (optional, `pg` 8.23): schema `scripts/001`, seed `scripts/002`; only used when `DATA_MODE=postgres` (all flows: batches, transfers, confirm, certs, verify).
 
 ## 3. Commands (Windows, Git Bash)
 - Install: `pnpm install`
@@ -23,13 +23,14 @@
 - `lib/auth.ts`: demo users + cookie session (JSON cookie, not signed; demo only)
 - `lib/demo-store.ts`: client-side demo store (seed batches, register/transfer/lookup, localStorage key `coffee-demo-store-v1`)
 - `lib/types.ts`: domain types, ROLE_PERMISSIONS, status transitions, en/am translations
-- `lib/db.ts` (pg Pool, `isPostgresMode()`), `lib/repo.ts` (Postgres verbs: findPublicBatch, listBatches, registerBatchPg), `app/api/{verify,batches}/route.ts`
-- `lib/data-source.ts`: client switch (demo store vs /api) for useBatches/registerBatch; components import batches from HERE
+- `lib/db.ts` (pg Pool, `isPostgresMode()`), `lib/repo.ts` (Postgres verbs + RepoError), `lib/api-helpers.ts` (requirePg/repoFailure guards)
+- `app/api/{verify,batches,transfers,transfers/[id]/confirm,certifications}/route.ts`
+- `lib/data-source.ts`: client switch (demo store vs /api): useBatches/useTransfers/useCertifications + async register/transfer/confirm/issue (throw on error). Components import from HERE
 - `lib/blockchain.ts`: old server-side ledger sim (node crypto); unused by UI
 - `app/(auth)/login/page.tsx`, `app/api/auth/{login,logout}/route.ts`
 - `app/dashboard/page.tsx`: picks a role dashboard from `components/dashboards/*`
 - `app/dashboard/batches/batches-client.tsx`: batch list, register/transfer dialogs, Reset demo data
-- `components/dialogs/{register,transfer}-batch-dialog.tsx`: write to the demo store
+- `components/dialogs/{register,transfer}-batch-dialog.tsx`, `issue-cert-dialog.tsx`: write via lib/data-source
 - `components/batch-qr.tsx`: BatchQrCode (qrcode.react canvas → absolute /verify?code= URL) + BatchQrDialog (PNG download, copy link)
 - `app/verify/page.tsx`: public verify; looks up the demo store, plus the hardcoded showcase batch ETH-SID-2024-001
 
@@ -38,7 +39,7 @@
 - Data: batches, chain events, transfers, certifications in `lib/demo-store.ts` (useSyncExternalStore + localStorage, per browser).
 - Transfer to demo recipients `coop1` → user 2 (coop@demo.com) and `exp1` → user 3 (exporter@demo.com), so it shows on their dashboard.
 - Static/illustrative only: member farmer counts, user totals, system health, activity feeds.
-- Routes: `/`, `/login`, `/verify`, `/dashboard`, `/dashboard/{batches,transfers,certifications,settings}`; API `POST /api/auth/login`, `POST /api/auth/logout`.
+- Routes: `/`, `/login`, `/verify`, `/dashboard`, `/dashboard/{batches,transfers,certifications,settings}`; API `POST /api/auth/login`, `POST /api/auth/logout`; Postgres mode only (else 501): `GET|POST /api/batches`, `GET|POST /api/transfers`, `POST /api/transfers/:id/confirm`, `GET|POST /api/certifications`, `GET /api/verify?code=`.
 
 ## 6. Conventions
 - Demo logins: farmer@ / coop@ / exporter@ / gov@ / admin@demo.com, password `demo`.
@@ -60,11 +61,11 @@
 - [x] Shareable `/verify?code=...` (auto-search; linked from batch details)
 - [x] Real scannable QR per batch: "Generate QR" row action + inline in batch details (decoded with jsQR live)
 
-## 7b. Postgres plan (polish item 6, IN PROGRESS: steps 1-2 DONE 2026-11-07, next = step 3)
+## 7b. Postgres backend (polish item 6, DONE 2026-11-08: all 4 steps; hosted DB waits on Kaleab)
 - Mode switch: `DATA_MODE=postgres` + `DATABASE_URL` → Postgres; unset → demo store (deployed default, no env vars on Vercel).
 - Dev DB: `docker-compose.yml` with postgres:16, mounts `scripts/` into `/docker-entrypoint-initdb.d` (001 schema + new 002 seed mirroring demo-store seed).
 - Server: `lib/db.ts` (`pg` Pool), `lib/repo.ts` with the same verbs as demo-store (list/register/transfer/confirm/certify/findByCode).
-- API: `app/api/batches` (GET, POST) [done], `[id]/transfer`, `transfers/[id]/confirm`, `certifications` (POST), `verify?code=`.
+- API: `batches` (GET, POST), `transfers` (GET, POST), `transfers/[id]/confirm`, `certifications` (GET, POST), `verify?code=`.
 - Client: `lib/data-source.ts` picks demo-store hooks or fetch+SWR-style refresh by `NEXT_PUBLIC_DATA_MODE`; components switch imports to it.
 - Steps: (1) compose + seed SQL + db.ts + verify route, (2) batches list/register, (3) transfer/confirm/certify, (4) README + gotchas.
 - Hosted DB: Supabase (Kaleab, 2026-11-05). Use plain `pg` + `DATABASE_URL` (Supabase pooler string, `?sslmode=require`), no supabase-js, so local Docker and Supabase share one code path. Schema goes in via Supabase SQL editor (scripts/001, 002). Kaleab creates the project and sets DATABASE_URL + DATA_MODE in Vercel himself; never commit it.
@@ -80,7 +81,10 @@
 - Seed SQL only runs on a fresh volume: after editing scripts/*.sql do `docker compose down -v` first.
 - `/api/verify` returns 501 when Postgres mode is off; the verify page only calls it when `NEXT_PUBLIC_DATA_MODE=postgres`.
 - Postgres mode maps DB user UUIDs to app ids by email (`demoUserIdForEmail` in lib/auth.ts); washing@/importer@ have no app login.
-- Until step 3, Postgres mode still sends transfer/confirm/certify to the demo store (they won't touch DB batches).
+- Postgres transfers only to recipients with a users row (`RECIPIENT_EMAILS` in lib/repo.ts: coop1, ws2, exp1, imp1); others get a 400.
+- Dashboards' counts/activity (`components/dashboards/*`) still read `useDemoStore` in both modes (illustrative).
+- `server-only` isn't a package (Next aliases it), so tsx smoke tests of lib/repo.ts need a copy with that import stripped.
+- Postgres smoke test (no server): copy lib/db.ts + lib/repo.ts to scratch, strip server-only, import with file:/// URLs, run with tsx + DATA_MODE/DATABASE_URL.
 
 ## 9. Last updated
-- 2026-11-07: Postgres steps 1-2 (local DB + seed, /api/verify, /api/batches GET/POST via lib/data-source) verified locally; seed certs no longer expired.
+- 2026-11-08: Postgres steps 3-4: transfer/confirm/certify repo + API + data-source hooks; dialogs/pages switched; README section. Repo smoke-tested on local DB.

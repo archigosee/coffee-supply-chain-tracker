@@ -4,7 +4,7 @@ import { useState } from "react"
 import type { Session } from "@/lib/auth"
 import type { Certification, CertificationType } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
-import { useDemoStore, type DemoCertification } from "@/lib/demo-store"
+import { useBatches, useCertifications, type Cert as DemoCertification } from "@/lib/data-source"
 import { IssueCertificationDialog } from "@/components/dialogs/issue-cert-dialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -48,7 +48,7 @@ export function CertificationsPageClient({ session }: CertificationsPageClientPr
   const [selectedCert, setSelectedCert] = useState<DemoCertification | null>(null)
   const { t } = useI18n()
   const [isIssueOpen, setIsIssueOpen] = useState(false)
-  const store = useDemoStore()
+  const store = { batches: useBatches(), certifications: useCertifications() }
   const demoCertifications =
     session.role === "farmer"
       ? store.certifications.filter((c) => store.batches.some((b) => b.id === c.batchId && b.farmerId === session.userId))
