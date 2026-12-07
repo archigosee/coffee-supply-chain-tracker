@@ -57,7 +57,7 @@ export function AdminDashboard({ session }: AdminDashboardProps) {
 
         <Card className="bg-card border-border">
           <CardHeader>
-            <CardTitle className="text-lg font-semibold">Recent Blockchain Activity</CardTitle>
+            <CardTitle className="text-lg font-semibold">Recent ledger activity</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -92,7 +92,7 @@ export function AdminDashboard({ session }: AdminDashboardProps) {
               <div className="text-sm text-muted-foreground">
                 <p>API Response: 45ms avg</p>
                 <p>Database: Healthy</p>
-                <p>Blockchain Node: Synced</p>
+                <p>Ledger: simulated (demo)</p>
               </div>
             </div>
           </CardContent>

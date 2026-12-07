@@ -77,7 +77,7 @@ export function RegisterBatchDialog({ open, onOpenChange, session }: RegisterBat
         <DialogHeader>
           <DialogTitle>Register New Coffee Batch</DialogTitle>
           <DialogDescription>
-            Enter the details of your coffee harvest. This will be recorded on the blockchain.
+            Enter the details of your coffee harvest. It gets a batch code and the first entry in its ledger.
           </DialogDescription>
         </DialogHeader>
 

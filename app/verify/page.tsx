@@ -260,7 +260,7 @@ export default function VerifyPage() {
               <CheckCircle2 className="h-6 w-6 text-accent" />
               <div>
                 <p className="font-semibold text-accent">Verified Authentic</p>
-                <p className="text-sm text-muted-foreground">This batch has been verified on the blockchain</p>
+                <p className="text-sm text-muted-foreground">Every step of this batch is on its ledger</p>
               </div>
             </div>
 
@@ -369,10 +369,10 @@ export default function VerifyPage() {
               </CardContent>
             </Card>
 
-            {/* Blockchain Proof */}
+            {/* Ledger proof */}
             <Card className="border-border">
               <CardHeader>
-                <CardTitle className="text-lg">Blockchain Verification</CardTitle>
+                <CardTitle className="text-lg">Ledger record</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="p-4 rounded-lg bg-muted/50 font-mono text-xs break-all">{result.blockchainHash}</div>
@@ -390,7 +390,6 @@ export default function VerifyPage() {
       <footer className="border-t border-border mt-16 py-8 bg-card">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>Coffee Origins Tracker - Ensuring transparency in Ethiopian coffee supply chain</p>
-          <p className="mt-2">Powered by blockchain technology</p>
         </div>
       </footer>
     </div>

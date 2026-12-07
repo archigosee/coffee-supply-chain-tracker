@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Award, CheckCircle2, Clock, AlertTriangle, FileText, ExternalLink, Download } from "lucide-react"
+import { Award, CheckCircle2, Clock, AlertTriangle, FileText, Download } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 
@@ -244,11 +244,11 @@ export function CertificationsPageClient({ session }: CertificationsPageClientPr
                   </div>
                 </div>
 
-                {/* Blockchain Verification */}
+                {/* Ledger hash */}
                 {selectedCert.blockchainHash && (
                   <div className="p-3 rounded-lg bg-accent/10 border border-accent/20">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-sm font-medium text-accent">Blockchain Verified</p>
+                      <p className="text-sm font-medium text-accent">Ledger hash</p>
                       <CheckCircle2 className="h-4 w-4 text-accent" />
                     </div>
                     <p className="font-mono text-xs break-all text-muted-foreground">{selectedCert.blockchainHash}</p>
@@ -271,10 +271,6 @@ export function CertificationsPageClient({ session }: CertificationsPageClientPr
                     Download PDF
                   </Button>
                 )}
-                <Button variant="outline" className="gap-2 bg-transparent">
-                  <ExternalLink className="h-4 w-4" />
-                  View on Blockchain
-                </Button>
               </DialogFooter>
             </>
           )}
