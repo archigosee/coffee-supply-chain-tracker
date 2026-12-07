@@ -12,8 +12,8 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "Coffee Origins Tracker | Ethiopian Coffee Supply Chain",
   description:
-    "Blockchain-based supply chain tracking for Ethiopian coffee. Verify authenticity, trace origins, and ensure fair trade transparency from farm to cup.",
-  keywords: ["Ethiopian coffee", "supply chain", "blockchain", "traceability", "fair trade", "coffee origins"],
+    "Farm-to-cup traceability for Ethiopian coffee: register harvest batches, follow them along the supply chain, and verify any batch by its code.",
+  keywords: ["Ethiopian coffee", "supply chain", "provenance", "traceability", "fair trade", "coffee origins"],
   authors: [{ name: "Coffee Origins Tracker" }],
   generator: "v0.app",
   icons: {

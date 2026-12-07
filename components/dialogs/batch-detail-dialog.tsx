@@ -34,7 +34,7 @@ export function BatchDetailDialog({ batch, open, onOpenChange }: BatchDetailDial
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="details">Details</TabsTrigger>
             <TabsTrigger value="journey">Journey</TabsTrigger>
-            <TabsTrigger value="blockchain">Blockchain</TabsTrigger>
+            <TabsTrigger value="blockchain">Ledger</TabsTrigger>
           </TabsList>
 
           <TabsContent value="details" className="mt-4 space-y-6">
@@ -144,7 +144,7 @@ export function BatchDetailDialog({ batch, open, onOpenChange }: BatchDetailDial
             <div className="p-4 rounded-lg bg-muted/50 border border-border">
               <div className="flex items-center gap-2 mb-3">
                 <Link2 className="h-4 w-4 text-accent" />
-                <h3 className="text-sm font-semibold">Blockchain Record</h3>
+                <h3 className="text-sm font-semibold">Ledger record</h3>
               </div>
               <div className="space-y-2 text-sm">
                 <div>
@@ -179,8 +179,8 @@ export function BatchDetailDialog({ batch, open, onOpenChange }: BatchDetailDial
             </div>
 
             <p className="text-xs text-muted-foreground">
-              All batch data is cryptographically secured and immutably recorded on the blockchain. This ensures
-              complete transparency and prevents any tampering with origin data.
+              Each event gets a hash chained to the one before it, so editing an old record would break the
+              chain. In this demo the hashes are simulated; a production deployment would anchor them on a real ledger.
             </p>
           </TabsContent>
         </Tabs>

@@ -220,11 +220,11 @@ export function TransfersPageClient({ session }: TransfersPageClientProps) {
                   </div>
                 )}
 
-                {/* Blockchain Info */}
+                {/* Ledger info */}
                 {selectedTransfer.blockchainTxHash && (
                   <div className="p-3 rounded-lg bg-accent/10 border border-accent/20">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-sm font-medium text-accent">Blockchain Record</p>
+                      <p className="text-sm font-medium text-accent">Ledger record</p>
                       <ExternalLink className="h-4 w-4 text-accent" />
                     </div>
                     <p className="font-mono text-xs break-all text-muted-foreground">

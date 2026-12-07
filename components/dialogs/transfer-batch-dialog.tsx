@@ -145,7 +145,7 @@ export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole
           </DialogTitle>
           <DialogDescription>
             Transfer batch <span className="font-mono font-medium">{batch.batchCode}</span> to the next party in the
-            supply chain. This action will be recorded on the blockchain.
+            supply chain. The transfer is added to the batch's ledger.
           </DialogDescription>
         </DialogHeader>
 
@@ -272,11 +272,11 @@ export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole
               />
             </div>
 
-            {/* Blockchain Notice */}
+            {/* Ledger notice */}
             <div className="p-3 rounded-lg bg-accent/10 border border-accent/20 text-sm">
-              <p className="text-accent font-medium">Blockchain Transaction</p>
+              <p className="text-accent font-medium">Ledger entry</p>
               <p className="text-muted-foreground mt-1">
-                This transfer will be permanently recorded on the blockchain and cannot be reversed.
+                Each transfer gets a hash chained to the batch's history. In this demo the hashes are simulated.
               </p>
             </div>
 
@@ -286,7 +286,7 @@ export function TransferBatchDialog({ batch, open, onOpenChange, currentUserRole
               </Button>
               <Button type="submit" disabled={isLoading || !targetRole || !recipientId || !quantity}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isLoading ? "Recording on Blockchain..." : "Confirm Transfer"}
+                {isLoading ? "Recording..." : "Confirm Transfer"}
               </Button>
             </DialogFooter>
           </form>
