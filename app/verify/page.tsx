@@ -195,8 +195,8 @@ export default function VerifyPage() {
             <div className="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-accent/10 border border-accent/20 mb-6">
               <CheckCircle2 className="h-6 w-6 text-accent" />
               <div className="flex-1">
-                <p className="font-semibold text-accent">Verified Authentic</p>
-                <p className="text-sm text-muted-foreground">Every step of this batch is on its ledger</p>
+                <p className="font-semibold text-accent">Demo record verified</p>
+                <p className="text-sm text-muted-foreground">This batch is in the tracker. Its ledger is simulated.</p>
               </div>
               <Button size="sm" onClick={() => setChatOpen(true)}>
                 <MessageCircle className="h-4 w-4 mr-2" />
