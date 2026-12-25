@@ -1,0 +1,23 @@
+/* AI Connect chat on /verify, in this app's colours. Set on body so they win over the package's :root defaults
+   whatever order the two stylesheets load in. */
+body {
+  --aic-ink: var(--foreground);
+  --aic-muted: var(--muted-foreground);
+  --aic-surface: var(--card);
+  --aic-ground: var(--background);
+  --aic-border: var(--border);
+  --aic-accent: var(--primary);
+  --aic-accent-ink: var(--primary-foreground);
+}
+
+/* Lift the chat above the DEMO MODE badge, which sits in the same corner. On a phone the open chat covers the
+   whole screen, so only its button moves there. */
+body .aic-fab {
+  bottom: max(52px, calc(env(safe-area-inset-bottom) + 40px));
+}
+@media (min-width: 641px) {
+  body .aic-popup {
+    bottom: 126px;
+    height: min(var(--aic-popup-height), calc(100dvh - 150px));
+  }
+}

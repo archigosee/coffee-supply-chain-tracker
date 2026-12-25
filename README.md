@@ -45,10 +45,31 @@ with a phone. **Reset demo data** on the Batches page puts everything back.
 - **Public verification.** `/verify?code=...` needs no login. Batch QR codes encode that URL and can
   be downloaded as PNG for printing on bags.
 - **English and Amharic** across the dashboard, switchable from the sidebar.
+- **Ask about a batch.** `/verify` has a chat that answers questions such as "where is this coffee
+  from?" in English or Amharic, from the batch record. See below.
 
 About the ledger: every event carries a hash, and the UI shows the chain, but in this version the
 hashes are generated, not written to a real ledger. The demo says so on screen. Anchoring them
 somewhere tamper-proof is the obvious next step, and I didn't want to claim it before it exists.
+
+## The chat on /verify
+
+The chat uses [AI Connect](https://github.com/tensorpass/aiconnect), so an answer runs on the visitor's
+own AI account and this app holds no model key. With a TensorPass site key set, a visitor without an
+account gets a few free answers first.
+
+- The model gets one read-only tool, which returns the same public record the page shows
+  (`lib/batch-chat.ts`). It is told to answer from that record only, and an unknown code comes back as
+  "not found" with nothing to guess from.
+- The tool runs in the page instead of on an MCP server. In demo mode the batches live in the visitor's
+  browser, so a server could not see a batch they had just registered.
+- Values the record lacks are sent as `null`, the farmer's name is left out, and every record carries a
+  note that the ledger is simulated.
+- AI Connect ships no Amharic, so the chat's Amharic wording is in `lib/batch-chat-copy.ts`.
+
+To turn on the free answers, create a key for your domain at
+[plan.tensorpass.app/sites](https://plan.tensorpass.app/sites) and set
+`NEXT_PUBLIC_TENSORPASS_SITE_KEY` before you build. The key is public and also works on localhost.
 
 ## Run it
 
@@ -73,6 +94,7 @@ in your host's settings; `.env.example` has the shape. Never commit the URL.
 
 ```bash
 npx tsc --noEmit
+pnpm test
 pnpm build
 ```
 

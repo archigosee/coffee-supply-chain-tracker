@@ -3,11 +3,12 @@
 import type React from "react"
 
 import { useEffect, useState } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useI18n } from "@/lib/i18n"
 import { BatchJourney } from "@/components/dashboard/batch-journey"
-import { findBatchByCode, batchEvents, batchCertifications } from "@/lib/demo-store"
-import type { CoffeeBatch, PublicBatchView } from "@/lib/types"
+import { findPublicBatch } from "@/lib/public-batch"
+import type { PublicBatchView } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,106 +25,31 @@ import {
   CheckCircle2,
   Leaf,
   ArrowLeft,
+  MessageCircle,
 } from "lucide-react"
 
-// Demo verified batch for public view
-const demoBatch = {
-  batchCode: "ETH-SID-2024-001",
-  farmName: "Sidamo Highland Farm",
-  farmerName: "Abebe K.",
-  region: "Sidamo",
-  woreda: "Dale",
-  kebele: "Chuko",
-  altitude: 1850,
-  variety: "Heirloom",
-  processingMethod: "Washed",
-  harvestDate: "2024-11-15",
-  status: "exported" as CoffeeBatch["status"],
-  grade: "Grade 1",
-  cuppingScore: 86.5,
-  certifications: [
-    { type: "Organic", issuer: "Ethiopian Coffee & Tea Authority", valid: true },
-    { type: "Fair Trade", issuer: "Fair Trade International", valid: true },
-    { type: "Export Grade", issuer: "ECTA", valid: true },
-  ],
-  timeline: [
-    { date: "2024-11-15", event: "Harvested by farmer", location: "Sidamo, Dale" },
-    { date: "2024-11-18", event: "Verified by cooperative", location: "Yirgacheffe Coop" },
-    { date: "2024-11-22", event: "Processed at washing station", location: "Dale Station" },
-    { date: "2024-11-28", event: "Quality tested - Score: 86.5", location: "Addis Ababa Lab" },
-    { date: "2024-12-01", event: "Certified for export", location: "ECTA" },
-    { date: "2024-12-05", event: "Exported to Germany", location: "Djibouti Port" },
-  ],
-  blockchainHash: "0x8f7e6d5c4b3a2910e8f7d6c5b4a39281e7f6d5c4b3a29180e8f7d6c5b4a39281",
-}
-
-// Build the public view for any batch in the demo store (registered in this browser or seeded).
-function toPublicView(b: CoffeeBatch): typeof demoBatch {
-  const events = batchEvents(b.batchCode).slice().reverse()
-  const day = (d: Date | string) => new Date(d).toISOString().slice(0, 10)
-  return {
-    batchCode: b.batchCode,
-    farmName: b.farmName ?? "Registered farm",
-    farmerName: "",
-    region: b.region,
-    woreda: b.woreda,
-    kebele: b.kebele ?? "",
-    altitude: b.altitudeMeters ?? 0,
-    variety: b.variety,
-    processingMethod: b.processingMethod ?? "Not specified",
-    harvestDate: day(b.harvestDate),
-    status: b.status,
-    grade: b.grade ?? "Ungraded",
-    cuppingScore: b.cuppingScore ?? 0,
-    certifications: batchCertifications(b.id).map((c) => ({
-      type: c.certificationType.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()),
-      issuer: c.issuerOrganization,
-      valid: c.isValid && c.status === "active",
-    })),
-    timeline: [
-      { date: day(b.harvestDate), event: "Harvested by farmer", location: `${b.region}, ${b.woreda}` },
-      ...events.map((e) => ({ date: e.at.slice(0, 10), event: e.detail, location: `Ledger tx ${e.txHash.slice(0, 12)}…` })),
-    ],
-    blockchainHash: b.blockchainHash ?? "",
-  }
-}
+// Loaded on its own after the page, so the batch shows without waiting for the chat.
+const BatchChat = dynamic(() => import("@/components/verify/batch-chat"), { ssr: false })
 
 export default function VerifyPage() {
   const [searchCode, setSearchCode] = useState("")
   const [isSearching, setIsSearching] = useState(false)
-  const [result, setResult] = useState<typeof demoBatch | null>(null)
+  const [result, setResult] = useState<PublicBatchView | null>(null)
   const [notFound, setNotFound] = useState(false)
-  const { t } = useI18n()
+  const [chatOpen, setChatOpen] = useState(false)
+  const { t, language, setLanguage } = useI18n()
 
   const runSearch = async (code: string) => {
     setIsSearching(true)
     setNotFound(false)
 
-    if (process.env.NEXT_PUBLIC_DATA_MODE === "postgres") {
-      // Postgres mode: look the batch up server-side.
-      const res = await fetch(`/api/verify?code=${encodeURIComponent(code.trim())}`).catch(() => null)
-      if (res?.ok) setResult((await res.json()) as PublicBatchView)
-      else {
-        setResult(null)
-        setNotFound(true)
-      }
-      setIsSearching(false)
-      return
-    }
+    // Demo mode answers from the browser at once, so pause long enough for the button to show it is searching.
+    const pause = process.env.NEXT_PUBLIC_DATA_MODE === "postgres" ? 0 : 500
+    await new Promise((resolve) => setTimeout(resolve, pause))
 
-    // Demo mode: short delay, then the in-browser store.
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    const stored = code.trim() ? findBatchByCode(code) : undefined
-    if (code.toUpperCase().includes("ETH-SID-2024-001") || code === "") {
-      setResult(demoBatch)
-    } else if (stored) {
-      setResult(toPublicView(stored))
-    } else {
-      setResult(null)
-      setNotFound(true)
-    }
-
+    const batch = await findPublicBatch(code).catch(() => null)
+    setResult(batch)
+    setNotFound(!batch)
     setIsSearching(false)
   }
 
@@ -160,11 +86,21 @@ export default function VerifyPage() {
               <p className="text-xs text-muted-foreground">Public Verification</p>
             </div>
           </Link>
-          <Link href="/login">
-            <Button variant="outline" size="sm">
-              Sign In
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              lang={language === "en" ? "am" : "en"}
+              onClick={() => setLanguage(language === "en" ? "am" : "en")}
+            >
+              {language === "en" ? "አማርኛ" : "English"}
             </Button>
-          </Link>
+            <Link href="/login">
+              <Button variant="outline" size="sm">
+                Sign In
+              </Button>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -256,12 +192,16 @@ export default function VerifyPage() {
             </Button>
 
             {/* Verification Badge */}
-            <div className="flex items-center gap-3 p-4 rounded-lg bg-accent/10 border border-accent/20 mb-6">
+            <div className="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-accent/10 border border-accent/20 mb-6">
               <CheckCircle2 className="h-6 w-6 text-accent" />
-              <div>
+              <div className="flex-1">
                 <p className="font-semibold text-accent">Verified Authentic</p>
                 <p className="text-sm text-muted-foreground">Every step of this batch is on its ledger</p>
               </div>
+              <Button size="sm" onClick={() => setChatOpen(true)}>
+                <MessageCircle className="h-4 w-4 mr-2" />
+                {language === "en" ? "Ask about this coffee" : "ስለ ቡናው ይጠይቁ"}
+              </Button>
             </div>
 
             {/* Batch Header */}
@@ -392,6 +332,8 @@ export default function VerifyPage() {
           <p>Coffee Origins Tracker - Ensuring transparency in Ethiopian coffee supply chain</p>
         </div>
       </footer>
+
+      <BatchChat batchCode={result?.batchCode ?? null} open={chatOpen} onOpenChange={setChatOpen} />
     </div>
   )
 }

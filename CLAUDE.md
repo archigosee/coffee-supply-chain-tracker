@@ -14,6 +14,7 @@
 - Install: `pnpm install`
 - Dev: `pnpm dev` (http://localhost:3000)
 - Type-check: `npx tsc --noEmit` (next.config has `ignoreBuildErrors: true`, so run this yourself)
+- Test: `pnpm test` (Node 22.18+, no server)
 - Build: `pnpm build`
 - Local DB: `docker compose up -d` (port 54329; reset/reseed: `docker compose down -v && docker compose up -d`)
 - Dev on Postgres: `DATA_MODE=postgres NEXT_PUBLIC_DATA_MODE=postgres DATABASE_URL=postgres://coffee:coffee_dev_only@localhost:54329/coffee npx next dev -p 3011` (see `.env.example`)
@@ -32,7 +33,9 @@
 - `app/dashboard/batches/batches-client.tsx`: batch list, register/transfer dialogs, Reset demo data
 - `components/dialogs/{register,transfer}-batch-dialog.tsx`, `issue-cert-dialog.tsx`: write via lib/data-source
 - `components/batch-qr.tsx`: BatchQrCode (qrcode.react canvas → absolute /verify?code= URL) + BatchQrDialog (PNG download, copy link)
-- `app/verify/page.tsx`: public verify; looks up the demo store, plus the hardcoded showcase batch ETH-SID-2024-001
+- `lib/public-batch.ts`: `findPublicBatch(code)`, the one lookup behind /verify and its chat (demo store + showcase batch ETH-SID-2024-001, or `/api/verify` in Postgres mode)
+- `app/verify/page.tsx`: public verify
+- `lib/batch-chat.ts`: instructions, guards and the `look_up_batch` tool of the /verify chat (tested in `tests/batch-chat.test.mjs`); `lib/batch-chat-copy.ts`: its English/Amharic words; `components/verify/batch-chat.tsx`: the AI Connect popup; `app/aiconnect/callback`: where its sign-in window returns
 
 ## 5. Architecture / data
 - Server components check `getSession()` and redirect to /login; pages render client components.
@@ -86,5 +89,9 @@
 - `server-only` isn't a package (Next aliases it), so tsx smoke tests of lib/repo.ts need a copy with that import stripped.
 - Postgres smoke test (no server): copy lib/db.ts + lib/repo.ts to scratch, strip server-only, import with file:/// URLs, run with tsx + DATA_MODE/DATABASE_URL.
 
+- /verify chat: `NEXT_PUBLIC_TENSORPASS_SITE_KEY` is inlined at build time, so rebuild after setting it. The key is tied to one domain (plus localhost).
+- `lib/batch-chat.ts` must stay free of `@/` and runtime package imports: the test loads it in plain Node.
+
 ## 9. Last updated
+- 2026-12-25: chat on /verify with TensorPass AI Connect.
 - 2026-11-08: Postgres steps 3-4: transfer/confirm/certify repo + API + data-source hooks; dialogs/pages switched; README section. Repo smoke-tested on local DB.

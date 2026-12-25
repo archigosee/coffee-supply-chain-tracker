@@ -20,4 +20,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # next.config skips type errors during build, so check types on their own
       - run: npx tsc --noEmit
+      - run: pnpm test
       - run: pnpm build
