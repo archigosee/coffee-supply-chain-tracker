@@ -114,8 +114,8 @@ export default function VerifyPage() {
               </div>
               <h2 className="text-2xl font-bold text-foreground mb-2">Verify Coffee Origin</h2>
               <p className="text-muted-foreground">
-                Enter the batch code or scan the QR code on your coffee package to verify its authenticity and trace its
-                journey.
+                Enter the batch code or scan the QR code on your coffee package to look up its demo record and
+                trace its journey.
               </p>
             </div>
 
@@ -156,8 +156,8 @@ export default function VerifyPage() {
               <Card className="border-border">
                 <CardContent className="p-4 text-center">
                   <CheckCircle2 className="h-8 w-8 text-accent mx-auto mb-2" />
-                  <h3 className="font-semibold mb-1">Verified Origins</h3>
-                  <p className="text-sm text-muted-foreground">Every batch is traced back to the farm</p>
+                  <h3 className="font-semibold mb-1">Traceable Origins</h3>
+                  <p className="text-sm text-muted-foreground">Each demo batch lists its farm and region</p>
                 </CardContent>
               </Card>
               <Card className="border-border">
